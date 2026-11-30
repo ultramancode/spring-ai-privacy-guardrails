@@ -7,7 +7,7 @@
 [English](README.md) | [한국어](README.ko.md) | [문서](https://ultramancode.github.io/spring-ai-privacy-guardrails/ko/)
 
 <!-- i18n-source: README.md -->
-<!-- i18n-source-sha256: c487882d9e66927abd2432b7278e24d51c0d69c0a72469361486a10d9b25e3bc -->
+<!-- i18n-source-sha256: 259b184b2fe0e6821604731e13757f964e8ebbce6c72b7fa26cd503aed279e30 -->
 
 **애플리케이션에 개인정보 보호, 도구 권한 제어, 콘텐츠 검사를 적용합니다.**
 
@@ -29,6 +29,7 @@
 
 - [Spring 공식 블로그 — This Week in Spring](https://spring.io/blog/2026/08/18/this-week-in-spring-august-18-2026/)
 - [Awesome Spring AI](https://github.com/spring-ai-community/awesome-spring-ai#extensions-and-forks)
+- [OWASP GenAI Security Project — AI 보안 솔루션 목록](https://genai.owasp.org/solution/spring-ai-privacy-guardrails/)
 
 ## 개인정보 보호 동작 예시
 

@@ -8,7 +8,7 @@ description: >-
 [English](../index.md) | **한국어**
 
 <!-- i18n-source: docs/index.md -->
-<!-- i18n-source-sha256: 4cf185cb24cf4c0d9ea5386d229be4b2f23111c4678c0e18bd15f3f771e270cd -->
+<!-- i18n-source-sha256: 4b6704a49ca524bf6d079e1f57966deef0e91578fdb63c0bb577dc8f5079ad80 -->
 
 **모델에는 토큰을, 도구에는 정책이 허용한 원문만 전달합니다.**
 
@@ -28,6 +28,7 @@ description: >-
 
 - [Spring 공식 블로그 — This Week in Spring](https://spring.io/blog/2026/08/18/this-week-in-spring-august-18-2026/)
 - [Awesome Spring AI](https://github.com/spring-ai-community/awesome-spring-ai#extensions-and-forks)
+- [OWASP GenAI Security Project — AI 보안 솔루션 목록](https://genai.owasp.org/solution/spring-ai-privacy-guardrails/)
 
 ## 필요한 보호 선택
 

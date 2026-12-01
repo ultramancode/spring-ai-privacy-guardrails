@@ -1,7 +1,12 @@
 package io.github.ultramancode.springai.privacy.security;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClientRequest;
+import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
+import org.springframework.ai.chat.client.advisor.api.ToolAdvisor;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -9,6 +14,7 @@ import org.springframework.ai.chat.model.Generation;
 import org.springframework.core.Ordered;
 import org.springframework.security.authorization.AuthorizationDecision;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static io.github.ultramancode.springai.privacy.security.SecurityToolBoundaryTestFixtures.boundary;
@@ -41,20 +47,45 @@ class ToolAuthorizationChatClientFactoryTest {
             .build();
         ChatModel systemMessageModel = prompt -> new ChatResponse(List.of(
             new Generation(new AssistantMessage(prompt.getSystemMessage().getText()))));
+        List<Integer> toolOrders = new ArrayList<>();
+        CallAdvisor recorder = new ToolOrderRecordingAdvisor(toolOrders);
 
         assertThat(originalFactory.builder(systemMessageModel)
             .build()
             .prompt()
+            .advisors(recorder)
             .user("hello")
             .call()
             .content()).isEqualTo("original");
         assertThat(updatedFactory.builder(systemMessageModel)
             .build()
             .prompt()
+            .advisors(recorder)
             .user("hello")
             .call()
             .content()).isEqualTo("updated");
-        assertThat(originalFactory.defaultToolAdvisorBuilder().getAdvisorOrder()).isEqualTo(100);
-        assertThat(updatedFactory.defaultToolAdvisorBuilder().getAdvisorOrder()).isEqualTo(200);
+        assertThat(toolOrders).containsExactly(100, 200);
+    }
+
+    private record ToolOrderRecordingAdvisor(List<Integer> toolOrders) implements CallAdvisor {
+        @Override
+        public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
+            for (CallAdvisor advisor : chain.getCallAdvisors()) {
+                if (advisor instanceof ToolAdvisor) {
+                    toolOrders.add(advisor.getOrder());
+                }
+            }
+            return chain.nextCall(request);
+        }
+
+        @Override
+        public int getOrder() {
+            return Ordered.HIGHEST_PRECEDENCE;
+        }
+
+        @Override
+        public String getName() {
+            return "ToolOrderRecordingAdvisor";
+        }
     }
 }

@@ -1,8 +1,9 @@
 package io.github.ultramancode.springai.privacy.security.autoconfigure;
 
-import io.github.ultramancode.springai.privacy.security.PrivacySecurityChatClientFactory;
 import io.github.ultramancode.springai.privacy.security.ToolAuthorizationChatClientFactory;
 import io.github.ultramancode.springai.privacy.core.OpaquePiiTokenFormat;
+import io.github.ultramancode.springai.privacy.core.PrivacyGuardrailException;
+import io.github.ultramancode.springai.privacy.springai.PrivacyChatClientConfigurer;
 import io.github.ultramancode.springai.privacy.springai.PrivacyToolCallValidationAdvisor;
 import io.github.ultramancode.springai.privacy.springai.PrivacyToolCallbackFactory;
 import io.github.ultramancode.springai.privacy.springai.PrivacyResponseInspectionLimits;
@@ -340,8 +341,11 @@ class RelativeToolOrderIntegrationTest extends ToolAuthorizationIntegrationTestS
                 .run(context -> {
                     AtomicInteger calls = new AtomicInteger();
                     List<Integer> toolOrders = new ArrayList<>();
-                    ChatClient client = context.getBean(PrivacySecurityChatClientFactory.class)
-                            .builder(context.getBean(OpenAiChatModel.class))
+                    int toolOrder = context.getBean(ToolCallingAdvisor.Builder.class).getAdvisorOrder();
+                    PrivacyChatClientConfigurer privacy = context.getBean(PrivacyChatClientConfigurer.class);
+                    ChatClient client = context.getBean(ToolAuthorizationChatClientFactory.class)
+                            .builderWithBoundary(context.getBean(OpenAiChatModel.class),
+                                    privacy.forToolAdvisorOrder(toolOrder))
                             .defaultAdvisors(new ToolOrderRecordingAdvisor(toolOrders))
                             .defaultTools(context.getBean(PrivacyToolCallbackFactory.class)
                                     .wrap(tool("customerLookup", calls))).build();
@@ -350,6 +354,28 @@ class RelativeToolOrderIntegrationTest extends ToolAuthorizationIntegrationTestS
                     assertThat(toolOrders).containsExactly(100);
                     assertThat(calls).hasValue(1);
                 });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void rejectsMismatchedPrivacyAndToolAdvisorOrdersBeforeCallingTheModel(boolean streaming) throws IOException {
+        startModelServer(streaming ? finalStreamResponse() : finalResponse());
+        privacyContextRunner().run(context -> {
+            PrivacyChatClientConfigurer privacy = context.getBean(PrivacyChatClientConfigurer.class);
+            ToolCallingAdvisor.Builder<?> tools = ToolCallingAdvisor.builder().advisorOrder(200);
+            AtomicInteger calls = new AtomicInteger();
+            ChatClient client = context.getBean(ToolAuthorizationChatClientFactory.class)
+                    .builder(context.getBean(OpenAiChatModel.class), tools, privacy.forToolAdvisorOrder(100))
+                    .defaultTools(context.getBean(PrivacyToolCallbackFactory.class).wrap(tool("customerLookup", calls)))
+                    .build();
+            authenticate();
+
+            assertThatThrownBy(() -> executeRequest(client.prompt().user("Lookup"), streaming))
+                    .isInstanceOf(PrivacyGuardrailException.class)
+                    .hasMessageContaining("planned order 100");
+            assertThat(this.modelRequests).isEmpty();
+            assertThat(calls).hasValue(0);
+        });
     }
 
     @ParameterizedTest
@@ -387,8 +413,10 @@ class RelativeToolOrderIntegrationTest extends ToolAuthorizationIntegrationTestS
 
     private ChatClient.Builder protectedBuilder(
             AssertableApplicationContext context, ToolCallingAdvisor.Builder<?> toolAdvisorBuilder) {
-        return context.getBean(PrivacySecurityChatClientFactory.class)
-                .builder(context.getBean(OpenAiChatModel.class), toolAdvisorBuilder);
+        PrivacyChatClientConfigurer privacy = context.getBean(PrivacyChatClientConfigurer.class);
+        return context.getBean(ToolAuthorizationChatClientFactory.class)
+                .builder(context.getBean(OpenAiChatModel.class), toolAdvisorBuilder,
+                        privacy.forToolAdvisorOrder(toolAdvisorBuilder.getAdvisorOrder()));
     }
 
     private static final class PriorityToolAdvisorBuilder extends ToolCallingAdvisor.Builder<PriorityToolAdvisorBuilder> {

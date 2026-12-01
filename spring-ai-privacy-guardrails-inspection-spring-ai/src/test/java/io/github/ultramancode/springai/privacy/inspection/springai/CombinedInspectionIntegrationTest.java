@@ -18,8 +18,6 @@ import io.github.ultramancode.springai.privacy.inspection.core.InspectionService
 import io.github.ultramancode.springai.privacy.inspection.rules.InspectionRule;
 import io.github.ultramancode.springai.privacy.inspection.rules.RuleBasedContentInspector;
 import io.github.ultramancode.springai.privacy.security.ToolAuthorizationContext;
-import io.github.ultramancode.springai.privacy.security.autoconfigure.PrivacySecurityAutoConfiguration;
-import io.github.ultramancode.springai.privacy.security.PrivacySecurityChatClientFactory;
 import io.github.ultramancode.springai.privacy.security.autoconfigure.ToolAuthorizationAutoConfiguration;
 import io.github.ultramancode.springai.privacy.security.ToolAuthorizationChatClientFactory;
 import io.github.ultramancode.springai.privacy.springai.PrivacyChatClientConfigurer;
@@ -87,8 +85,7 @@ class CombinedInspectionIntegrationTest {
         return new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(
                         PrivacyGuardrailsAutoConfiguration.class,
-                        ToolAuthorizationAutoConfiguration.class,
-                        PrivacySecurityAutoConfiguration.class))
+                        ToolAuthorizationAutoConfiguration.class))
                 .withUserConfiguration(Policy.class)
                 .withBean(ToolCallingManager.class, () -> ToolCallingManager.builder().build())
                 .withBean(PiiAnalyzer.class, () -> analyzer);
@@ -139,7 +136,7 @@ class CombinedInspectionIntegrationTest {
 
     @ParameterizedTest(name = "streaming={0}, toolSearch={1}")
     @CsvSource({"false, false", "false, true", "true, false", "true, true"})
-    void combinedFactoryBlocksToolResultsAfterPrivacyProcessing(boolean streaming, boolean toolSearchEnabled) {
+    void combinedBoundaryBlocksToolResultsAfterPrivacyProcessing(boolean streaming, boolean toolSearchEnabled) {
         runner().run(context -> {
             assertThat(context).hasNotFailed();
             List<InspectionRequest> inspectionRequests = new CopyOnWriteArrayList<>();
@@ -191,8 +188,10 @@ class CombinedInspectionIntegrationTest {
                 }
             };
 
-            ChatClient client = context.getBean(PrivacySecurityChatClientFactory.class)
-                    .builder(model, toolAdvisorBuilder, attackBlockingInspectionConfigurer(inspectionRequests))
+            ModelRequestBoundaryConfigurer boundary = ModelRequestBoundaryConfigurer.compose(
+                    context.getBean(PrivacyChatClientConfigurer.class), attackBlockingInspectionConfigurer(inspectionRequests));
+            ChatClient client = context.getBean(ToolAuthorizationChatClientFactory.class)
+                    .builder(model, toolAdvisorBuilder, boundary)
                     .defaultTools(context.getBean(PrivacyToolCallbackFactory.class).wrap(lookupTool))
                     .build();
             UsernamePasswordAuthenticationToken authentication = UsernamePasswordAuthenticationToken.authenticated(
@@ -246,12 +245,13 @@ class CombinedInspectionIntegrationTest {
             InspectionRule rule = InspectionRule.literal("attack-rule", InspectionFinding.Category.PROMPT_INJECTION, "attack");
             ContentInspector inspector = new RuleBasedContentInspector("application-rules", List.of(rule));
             InspectionChatClientConfigurer inspectionChatClientConfigurer = new InspectionChatClientConfigurer(new InspectionService(List.of(inspector)));
-            ChatClient.Builder builder;
+            ModelRequestBoundaryConfigurer boundary = inspectionChatClientConfigurer;
             if (privacyEnabled) {
-                builder = context.getBean(PrivacySecurityChatClientFactory.class).builderWithBoundary(model, inspectionChatClientConfigurer);
-            } else {
-                builder = context.getBean(ToolAuthorizationChatClientFactory.class).builderWithBoundary(model, inspectionChatClientConfigurer);
+                boundary = ModelRequestBoundaryConfigurer.compose(context.getBean(PrivacyChatClientConfigurer.class),
+                        inspectionChatClientConfigurer);
             }
+            ChatClient.Builder builder = context.getBean(ToolAuthorizationChatClientFactory.class)
+                    .builderWithBoundary(model, boundary);
             ChatClient.ChatClientRequestSpec request = builder.clone().build().prompt().user("Alice attack");
 
             if (streaming) {

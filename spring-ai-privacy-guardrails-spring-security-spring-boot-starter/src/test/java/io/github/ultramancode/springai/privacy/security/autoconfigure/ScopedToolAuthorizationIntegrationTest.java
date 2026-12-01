@@ -1,8 +1,8 @@
 package io.github.ultramancode.springai.privacy.security.autoconfigure;
 
-import io.github.ultramancode.springai.privacy.security.PrivacySecurityChatClientFactory;
 import io.github.ultramancode.springai.privacy.security.ToolAuthorizationChatClientFactory;
 import io.github.ultramancode.springai.privacy.core.OpaquePiiTokenFormat;
+import io.github.ultramancode.springai.privacy.springai.PrivacyChatClientConfigurer;
 import io.github.ultramancode.springai.privacy.springai.PrivacyToolCallbackFactory;
 import io.github.ultramancode.springai.privacy.springai.PrivacyResponseInspectionLimits;
 import org.junit.jupiter.api.Test;
@@ -165,8 +165,9 @@ class ScopedToolAuthorizationIntegrationTest extends ToolAuthorizationIntegratio
         AtomicInteger adminCalls = new AtomicInteger();
         privacyContextRunner().run(context -> {
             PrivacyToolCallbackFactory factory = context.getBean(PrivacyToolCallbackFactory.class);
-            ChatClient client = context.getBean(PrivacySecurityChatClientFactory.class)
-                    .builder(context.getBean(OpenAiChatModel.class))
+            ChatClient client = context.getBean(ToolAuthorizationChatClientFactory.class)
+                    .builderWithBoundary(context.getBean(OpenAiChatModel.class),
+                            context.getBean(PrivacyChatClientConfigurer.class))
                     .defaultTools(factory.wrap(tool("customerLookup", customerInput::set)),
                             factory.wrap(tool("adminDelete", adminCalls))).build();
             authenticate();
@@ -312,8 +313,9 @@ class ScopedToolAuthorizationIntegrationTest extends ToolAuthorizationIntegratio
         privacyContextRunner(false, new PrivacyResponseInspectionLimits(1024, 64, 16_777_216, Duration.ofSeconds(60)))
             .run(context -> {
                 PrivacyToolCallbackFactory factory = context.getBean(PrivacyToolCallbackFactory.class);
-                ChatClient client = context.getBean(PrivacySecurityChatClientFactory.class)
-                    .builder(context.getBean(OpenAiChatModel.class))
+                ChatClient client = context.getBean(ToolAuthorizationChatClientFactory.class)
+                    .builderWithBoundary(context.getBean(OpenAiChatModel.class),
+                            context.getBean(PrivacyChatClientConfigurer.class))
                     .defaultTools(factory.wrap(tool("customerLookup", calls))).build();
                 authenticate();
 
@@ -342,10 +344,11 @@ class ScopedToolAuthorizationIntegrationTest extends ToolAuthorizationIntegratio
 
         privacyContextRunner().run(context -> {
             PrivacyToolCallbackFactory factory = context.getBean(PrivacyToolCallbackFactory.class);
-            ChatClient client = context.getBean(PrivacySecurityChatClientFactory.class)
+            ChatClient client = context.getBean(ToolAuthorizationChatClientFactory.class)
                     .builder(context.getBean(OpenAiChatModel.class),
                             ToolSearchToolCallingAdvisor.builder().toolIndex(index)
-                                    .systemMessageSuffix("Search for tools before using them."))
+                                    .systemMessageSuffix("Search for tools before using them."),
+                            context.getBean(PrivacyChatClientConfigurer.class))
                     .defaultTools(factory.wrap(tool("customerLookup", customerInput::set)),
                             factory.wrap(tool("adminDelete", new AtomicInteger()))).build();
             authenticate();

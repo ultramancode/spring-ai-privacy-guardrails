@@ -35,27 +35,6 @@ public final class PrivacyToolCallValidationAdvisor implements CallAdvisor, Stre
     private final PrivacyResponseInspectionLimits responseInspectionLimits;
     private final int order;
 
-    /** Uses default response-inspection limits at {@link #DEFAULT_ORDER}. */
-    PrivacyToolCallValidationAdvisor(PrivacyService privacyService) {
-        this(privacyService, PrivacyResponseInspectionLimits.defaults(), DEFAULT_ORDER);
-    }
-
-    /** Uses default response-inspection limits at the supplied order. */
-    PrivacyToolCallValidationAdvisor(PrivacyService privacyService, int order) {
-        this(privacyService, PrivacyResponseInspectionLimits.defaults(), order);
-    }
-
-    /**
-     * Uses the supplied limits for responses that can reach Spring AI tool execution.
-     * Calls without registered tools are not subject to these limits.
-     */
-    PrivacyToolCallValidationAdvisor(
-            PrivacyService privacyService,
-            PrivacyResponseInspectionLimits responseInspectionLimits
-    ) {
-        this(privacyService, responseInspectionLimits, DEFAULT_ORDER);
-    }
-
     /** Uses the supplied limits and order. */
     PrivacyToolCallValidationAdvisor(
             PrivacyService privacyService,

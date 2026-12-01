@@ -48,7 +48,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryBuffersAllChunksBeforeTokenizingCrossChunkPii() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         AtomicReference<PrivacyContextHandle> downstreamHandle = new AtomicReference<>();
         when(chain.nextStream(any())).thenAnswer(invocation -> {
@@ -82,7 +82,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void returnDirectStreamRestoresTokensBeforeApplyingTheOutputPolicy() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.REDACT,
                 "blocked"
@@ -122,7 +122,7 @@ class PrivacyOutputAdvisorStreamTest {
     void adviseStreamLeavesNormalFramesIncrementalForTheLifecycleBoundary() {
         AtomicInteger analysisCalls = new AtomicInteger();
         PrivacyService service = privacyService(analysisCalls);
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         when(chain.nextStream(any())).thenReturn(Flux.just(response("Ali"), response("ce")));
 
@@ -140,7 +140,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryIdleTimeoutDoesNotActAsATotalStreamDeadline() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -167,7 +167,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryPreservesEveryGenerationMediaAndMetadataWhileBuffering() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         Media firstMedia = Media.builder()
                 .mimeType(MimeTypeUtils.IMAGE_PNG)
@@ -253,7 +253,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryAggregatesAndProtectsSplitProviderTextMetadata() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         when(chain.nextStream(any())).thenReturn(Flux.just(
                 response(List.of(new Generation(
@@ -307,7 +307,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryAggregatesAndProtectsOfficialDeepSeekReasoningContent() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         when(chain.nextStream(any())).thenReturn(Flux.just(
                 response(List.of(new Generation(new DeepSeekAssistantMessage.Builder()
@@ -341,7 +341,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryCountsProviderTextMetadataAgainstTheCharacterLimit() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -371,7 +371,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryCorrelatesReorderedChoicesByProviderIndex() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         ChatGenerationMetadata choiceZero = ChatGenerationMetadata.builder()
                 .build();
@@ -418,7 +418,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryCorrelatesIndexedChoicesAcrossChangingChoiceCountAndEmptyFrames() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         ChatClientResponse empty = response(List.of());
         ChatClientResponse noChatResponse = new ChatClientResponse(null, Map.of());
 
@@ -468,7 +468,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryRejectsDuplicateChoiceIndexesBeforeReplayingAnyFrame() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         Flux<ChatClientResponse> responses = Flux.just(
                 response(List.of(new Generation(AssistantMessage.builder()
                         .content("Ali").properties(Map.of("index", 0)).build()))),
@@ -493,7 +493,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryFailsClosedWhenChoiceIndexSourcesConflict() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         ChatGenerationMetadata generationMetadata = ChatGenerationMetadata.builder()
                 .metadata("index", 0)
@@ -518,7 +518,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryFailsClosedWhenChoiceIndexIsOnlyPartiallyAvailable() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         when(chain.nextStream(any())).thenReturn(Flux.just(
                 response(List.of(new Generation(AssistantMessage.builder()
@@ -540,7 +540,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryIgnoresNonNumericIndexMetadataAndUsesStablePosition() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         when(chain.nextStream(any())).thenReturn(Flux.just(
                 response(List.of(new Generation(AssistantMessage.builder()
@@ -571,7 +571,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryProtectsToolArgumentsSplitAcrossChunks() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         when(chain.nextStream(any())).thenReturn(Flux.just(
                 response(List.of(new Generation(AssistantMessage.builder()
@@ -611,7 +611,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryFailsClosedForUnidentifiedMultipleToolCalls() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         when(chain.nextStream(any())).thenReturn(Flux.just(
                 response(List.of(new Generation(AssistantMessage.builder()
@@ -643,7 +643,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryProtectsUnidentifiedMultipleToolCallsInOneFrame() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         when(chain.nextStream(any())).thenReturn(Flux.just(response(List.of(new Generation(
                 AssistantMessage.builder()
@@ -677,7 +677,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryFailsClosedForUnknownAssistantSubtypeBeforeReplayingFrames() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         when(chain.nextStream(any())).thenReturn(Flux.just(response(List.of(new Generation(
                 new StreamProviderAssistantMessage(null, "Alice is hidden")
@@ -701,7 +701,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryCancelsInfiniteSourceAtFrameLimitBeforeEmitting() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -736,7 +736,7 @@ class PrivacyOutputAdvisorStreamTest {
         PrivacyService service = privacyService();
         StreamAdvisorChain characterChain = mock(StreamAdvisorChain.class);
         when(characterChain.nextStream(any())).thenReturn(Flux.just(response("Alice")));
-        PrivacyOutputAdvisor characterAdvisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor characterAdvisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -750,7 +750,7 @@ class PrivacyOutputAdvisorStreamTest {
                         )))
                         .build()
         )))));
-        PrivacyOutputAdvisor controlFieldAdvisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor controlFieldAdvisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -764,7 +764,7 @@ class PrivacyOutputAdvisorStreamTest {
         when(mediaChain.nextStream(any())).thenReturn(Flux.just(response(List.of(new Generation(
                 AssistantMessage.builder().media(List.of(media)).build()
         )))));
-        PrivacyOutputAdvisor mediaAdvisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor mediaAdvisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -818,13 +818,13 @@ class PrivacyOutputAdvisorStreamTest {
                         .data(reference)
                         .build()
         );
-        PrivacyOutputAdvisor withinLimitAdvisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor withinLimitAdvisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
                 new PrivacyResponseInspectionLimits(10, 100, referenceBytes, Duration.ofSeconds(1))
         );
-        PrivacyOutputAdvisor overLimitAdvisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor overLimitAdvisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -872,7 +872,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryTimesOutAStalledSourceBeforeEmitting() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -897,7 +897,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryFailsClosedWhenChoicesCannotBeCorrelated() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         when(chain.nextStream(any())).thenReturn(Flux.just(
                 response(List.of(
@@ -923,7 +923,7 @@ class PrivacyOutputAdvisorStreamTest {
     @Test
     void applicationBoundaryBlocksBeforeAnyRawChunkReachesTheSubscriber() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.BLOCK,
                 "blocked"
@@ -950,7 +950,7 @@ class PrivacyOutputAdvisorStreamTest {
 
     private void assertThoughtChannelIsProtectedSeparately(String marker) {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         Map<String, Object> answerMetadata = marker.equals("isThought")
                 ? Map.of(marker, Boolean.FALSE)

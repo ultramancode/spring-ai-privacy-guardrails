@@ -43,15 +43,15 @@ class PrivacyLifecycleAdvisorTest {
     void defaultOrderRunsBeforePrivacyInputAdvisor() {
         PrivacyService service = TestPrivacyServices.privacyService();
 
-        assertThat(new PrivacyLifecycleAdvisor(service).getOrder())
+        assertThat(TestPrivacyAdvisors.lifecycle(service).getOrder())
                 .isLessThan(PrivacyInputAdvisor.DEFAULT_ORDER);
     }
 
     @Test
     void adviseCallProtectsDownstreamResponseAndCleansContext() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyLifecycleAdvisor lifecycle = new PrivacyLifecycleAdvisor(service);
-        PrivacyOutputAdvisor output = new PrivacyOutputAdvisor(service);
+        PrivacyLifecycleAdvisor lifecycle = TestPrivacyAdvisors.lifecycle(service);
+        PrivacyOutputAdvisor output = TestPrivacyAdvisors.output(service);
         CallAdvisorChain chain = callChain(service, lifecycle, output);
         when(chain.nextCall(any())).thenAnswer(invocation -> {
             ChatClientRequest active = invocation.getArgument(0);
@@ -74,8 +74,8 @@ class PrivacyLifecycleAdvisorTest {
     @Test
     void adviseStreamProtectsPiiSplitAcrossResponseFrames() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyLifecycleAdvisor lifecycle = new PrivacyLifecycleAdvisor(service);
-        PrivacyOutputAdvisor output = new PrivacyOutputAdvisor(service);
+        PrivacyLifecycleAdvisor lifecycle = TestPrivacyAdvisors.lifecycle(service);
+        PrivacyOutputAdvisor output = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = streamChain(service, lifecycle, output);
         when(chain.nextStream(any())).thenAnswer(invocation -> {
             ChatClientRequest active = invocation.getArgument(0);
@@ -102,8 +102,8 @@ class PrivacyLifecycleAdvisorTest {
     @Test
     void adviseStreamDoesNotTreatAFrequentlyEmittingLongStreamAsIdle() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyLifecycleAdvisor lifecycle = new PrivacyLifecycleAdvisor(service);
-        PrivacyOutputAdvisor output = new PrivacyOutputAdvisor(
+        PrivacyLifecycleAdvisor lifecycle = TestPrivacyAdvisors.lifecycle(service);
+        PrivacyOutputAdvisor output = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -135,7 +135,7 @@ class PrivacyLifecycleAdvisorTest {
     @Test
     void adviseCallClosesSessionWhenDownstreamFails() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyLifecycleAdvisor lifecycle = new PrivacyLifecycleAdvisor(service);
+        PrivacyLifecycleAdvisor lifecycle = TestPrivacyAdvisors.lifecycle(service);
         CallAdvisorChain chain = callChain(service, lifecycle, null);
         when(chain.nextCall(any())).thenThrow(new IllegalStateException("failed"));
 
@@ -147,7 +147,7 @@ class PrivacyLifecycleAdvisorTest {
     @Test
     void adviseStreamClosesSessionWhenSubscriberCancels() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyLifecycleAdvisor lifecycle = new PrivacyLifecycleAdvisor(service);
+        PrivacyLifecycleAdvisor lifecycle = TestPrivacyAdvisors.lifecycle(service);
         StreamAdvisorChain chain = streamChain(service, lifecycle, null);
         when(chain.nextStream(any())).thenReturn(Flux.never());
 
@@ -162,8 +162,8 @@ class PrivacyLifecycleAdvisorTest {
     @Test
     void adviseStreamCancellationAfterBufferingRawFrameDoesNotLeakAndDestroysSessionMapping() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyLifecycleAdvisor lifecycle = new PrivacyLifecycleAdvisor(service);
-        PrivacyOutputAdvisor output = new PrivacyOutputAdvisor(service);
+        PrivacyLifecycleAdvisor lifecycle = TestPrivacyAdvisors.lifecycle(service);
+        PrivacyOutputAdvisor output = TestPrivacyAdvisors.output(service);
         StreamAdvisorChain chain = streamChain(service, lifecycle, output);
         AtomicBoolean upstreamFrameEmitted = new AtomicBoolean();
         AtomicBoolean upstreamCancelled = new AtomicBoolean();
@@ -208,7 +208,7 @@ class PrivacyLifecycleAdvisorTest {
     @Test
     void allowsUnrelatedAdvisorAtTheSameDefaultOrder() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyLifecycleAdvisor lifecycle = new PrivacyLifecycleAdvisor(service);
+        PrivacyLifecycleAdvisor lifecycle = TestPrivacyAdvisors.lifecycle(service);
         CallAdvisor sameOrder = mock(CallAdvisor.class);
         when(sameOrder.getOrder()).thenReturn(PrivacyLifecycleAdvisor.DEFAULT_ORDER);
         CallAdvisorChain chain = callChain(service, lifecycle, null);
@@ -225,10 +225,10 @@ class PrivacyLifecycleAdvisorTest {
     @Test
     void rejectsAnotherPrivacyLifecycleAdvisorBeforeOpeningSession() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyLifecycleAdvisor lifecycle = new PrivacyLifecycleAdvisor(service);
+        PrivacyLifecycleAdvisor lifecycle = TestPrivacyAdvisors.lifecycle(service);
         CallAdvisorChain chain = callChain(service, lifecycle, null);
         List<CallAdvisor> advisors = new ArrayList<>(chain.getCallAdvisors());
-        advisors.add(new PrivacyLifecycleAdvisor(service));
+        advisors.add(TestPrivacyAdvisors.lifecycle(service));
         when(chain.getCallAdvisors()).thenReturn(List.copyOf(advisors));
 
         assertThatThrownBy(() -> lifecycle.adviseCall(request(), chain))
@@ -241,7 +241,7 @@ class PrivacyLifecycleAdvisorTest {
     @Test
     void rejectsAnIncompleteMandatoryAdvisorSet() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyLifecycleAdvisor lifecycle = new PrivacyLifecycleAdvisor(service);
+        PrivacyLifecycleAdvisor lifecycle = TestPrivacyAdvisors.lifecycle(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
         when(chain.getCallAdvisors()).thenReturn(List.of(lifecycle));
 
@@ -263,8 +263,8 @@ class PrivacyLifecycleAdvisorTest {
         if (output != null) {
             advisors.add(output);
         }
-        advisors.add(new PrivacyToolContextAdvisor(service));
-        advisors.add(new PrivacyToolCallValidationAdvisor(service));
+        advisors.add(TestPrivacyAdvisors.toolContext(service));
+        advisors.add(TestPrivacyAdvisors.toolCallValidation(service));
         advisors.add((CallAdvisor) modelBoundary(service));
         when(chain.getCallAdvisors()).thenReturn(List.copyOf(advisors));
         return chain;
@@ -282,8 +282,8 @@ class PrivacyLifecycleAdvisorTest {
         if (output != null) {
             advisors.add(output);
         }
-        advisors.add(new PrivacyToolContextAdvisor(service));
-        advisors.add(new PrivacyToolCallValidationAdvisor(service));
+        advisors.add(TestPrivacyAdvisors.toolContext(service));
+        advisors.add(TestPrivacyAdvisors.toolCallValidation(service));
         advisors.add((StreamAdvisor) modelBoundary(service));
         when(chain.getStreamAdvisors()).thenReturn(List.copyOf(advisors));
         return chain;

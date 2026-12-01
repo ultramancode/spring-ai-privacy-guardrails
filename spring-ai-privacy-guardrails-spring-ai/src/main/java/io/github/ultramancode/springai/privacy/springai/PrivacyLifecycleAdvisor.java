@@ -47,11 +47,6 @@ public final class PrivacyLifecycleAdvisor implements CallAdvisor, StreamAdvisor
     private final PrivacyService privacyService;
     private final PrivacyToolCallbackFactory autoWrappingToolCallbackFactory;
 
-    /** Creates a lifecycle advisor without automatic tool callback wrapping. */
-    PrivacyLifecycleAdvisor(PrivacyService privacyService) {
-        this(privacyService, null);
-    }
-
     /**
      * Wraps registered tool callbacks with the supplied factory.
      * A {@code null} factory disables automatic wrapping.

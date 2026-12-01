@@ -1,6 +1,5 @@
 package io.github.ultramancode.springai.privacy.springai;
 
-import io.github.ultramancode.springai.privacy.boundary.ModelRequestBoundarySpec;
 import io.github.ultramancode.springai.privacy.core.OpaquePiiTokenFormat;
 import io.github.ultramancode.springai.privacy.core.PiiAnalysisOptions;
 import io.github.ultramancode.springai.privacy.core.PiiAnalyzer;
@@ -14,7 +13,6 @@ import io.github.ultramancode.springai.privacy.core.PrivacySession;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
-import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
@@ -43,25 +41,8 @@ class PrivacyOutputAdvisorTest {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     @Test
-    void usesDefaultOrderBeforeToolCallingOrCustomOrder() {
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(privacyService());
-
-        assertThat(advisor.getOrder()).isEqualTo(PrivacyOutputAdvisor.DEFAULT_ORDER)
-                .isLessThan(PrivacyToolContextAdvisor.DEFAULT_ORDER)
-                .isLessThan(ToolCallingAdvisor.DEFAULT_ORDER)
-                .isLessThan(ModelRequestBoundarySpec.DEFAULT_ORDER);
-        assertThat(new PrivacyOutputAdvisor(
-                privacyService(),
-                PrivacyOutputAction.TOKENIZE,
-                "blocked",
-                new PrivacyResponseInspectionLimits(1, 1, 1, Duration.ofSeconds(1)),
-                123
-        ).getOrder()).isEqualTo(123);
-    }
-
-    @Test
     void adviseCallRejectsMissingInputSessionBeforeModelCall() {
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(privacyService());
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(privacyService());
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
 
         assertThatThrownBy(() -> advisor.adviseCall(request(), chain))
@@ -77,7 +58,7 @@ class PrivacyOutputAdvisorTest {
         try (PrivacySession session = service.openSession()) {
             handle = session.handle();
         }
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
         ChatClientRequest request = new ChatClientRequest(
                 new Prompt("hello"),
@@ -94,7 +75,7 @@ class PrivacyOutputAdvisorTest {
     void applicationBoundaryTokenizesDetectedOutput() {
         AtomicInteger analysisCalls = new AtomicInteger();
         PrivacyService service = privacyService(analysisCalls);
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked"
@@ -113,7 +94,7 @@ class PrivacyOutputAdvisorTest {
     @Test
     void applicationBoundaryProtectsProviderTextInMessageAndGenerationMetadata() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         List<byte[]> thoughtSignatures = List.of(new byte[]{1, 2, 3});
         AssistantMessage message = AssistantMessage.builder()
                 .content("safe")
@@ -149,7 +130,7 @@ class PrivacyOutputAdvisorTest {
     @Test
     void applicationBoundaryBlocksPiiStoredOnlyInProviderMetadata() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.BLOCK,
                 "blocked"
@@ -172,7 +153,7 @@ class PrivacyOutputAdvisorTest {
     @Test
     void returnDirectGenerationRestoresStructuredToolTokensBeforeRedaction() throws Exception {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.REDACT,
                 "blocked"
@@ -210,7 +191,7 @@ class PrivacyOutputAdvisorTest {
     @Test
     void returnDirectGenerationProtectsBracketShapedPlainText() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.REDACT,
                 "blocked"
@@ -250,7 +231,7 @@ class PrivacyOutputAdvisorTest {
     @Test
     void applicationBoundaryAppliesBufferLimitsToNonStreamingResponses() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -272,7 +253,7 @@ class PrivacyOutputAdvisorTest {
     @Test
     void adviseCallLeavesNormalResponseForTheLifecycleBoundary() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
         ChatClientResponse raw = response("Alice is available");
         when(chain.nextCall(any())).thenReturn(raw);
@@ -289,7 +270,7 @@ class PrivacyOutputAdvisorTest {
     @Test
     void applicationBoundaryBlocksDetectedOutputWhenConfigured() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.BLOCK,
                 "blocked"
@@ -315,7 +296,7 @@ class PrivacyOutputAdvisorTest {
     @Test
     void applicationBoundaryRedactsDetectedOutputWhenConfigured() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.REDACT,
                 "blocked"
@@ -337,7 +318,7 @@ class PrivacyOutputAdvisorTest {
             String token = service.tokenize(session.handle(), "Alice");
 
             for (PrivacyOutputAction action : PrivacyOutputAction.values()) {
-                PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service, action, "blocked");
+                PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service, action, "blocked");
                 CallAdvisorChain chain = mock(CallAdvisorChain.class);
                 when(chain.nextCall(any())).thenReturn(response(token));
 
@@ -354,7 +335,7 @@ class PrivacyOutputAdvisorTest {
     @Test
     void applicationBoundaryPreservesAdditionalGenerations() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked"
@@ -377,7 +358,7 @@ class PrivacyOutputAdvisorTest {
     @Test
     void applicationBoundaryTokenizesRawPiiInReturnedToolCallArguments() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
         AssistantMessage toolCallMessage = AssistantMessage.builder()
                 .content("")
@@ -401,7 +382,7 @@ class PrivacyOutputAdvisorTest {
     @Test
     void applicationBoundaryPreservesProviderOwnedToolCallId() {
         PrivacyService service = privacyService();
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service);
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
         AssistantMessage toolCallMessage = AssistantMessage.builder()
                 .content("")

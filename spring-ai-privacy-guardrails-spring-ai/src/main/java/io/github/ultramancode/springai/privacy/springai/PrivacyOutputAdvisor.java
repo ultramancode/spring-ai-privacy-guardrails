@@ -53,50 +53,6 @@ public final class PrivacyOutputAdvisor implements CallAdvisor, StreamAdvisor {
     private final int order;
     private final boolean simplifyTokens;
 
-    /** Uses {@link #DEFAULT_ACTION} with default response-inspection limits at {@link #DEFAULT_ORDER}. */
-    PrivacyOutputAdvisor(PrivacyService privacyService) {
-        this(privacyService, DEFAULT_ACTION, DEFAULT_BLOCK_EXCEPTION_MESSAGE);
-    }
-
-    /** Uses default response-inspection limits at {@link #DEFAULT_ORDER}. */
-    PrivacyOutputAdvisor(PrivacyService privacyService, PrivacyOutputAction action, String blockExceptionMessage) {
-        this(privacyService, action, blockExceptionMessage, PrivacyResponseInspectionLimits.defaults());
-    }
-
-    /** Uses the supplied response-inspection limits at {@link #DEFAULT_ORDER}. */
-    PrivacyOutputAdvisor(
-            PrivacyService privacyService,
-            PrivacyOutputAction action,
-            String blockExceptionMessage,
-            PrivacyResponseInspectionLimits responseInspectionLimits
-    ) {
-        this(privacyService, action, blockExceptionMessage, responseInspectionLimits, DEFAULT_ORDER);
-    }
-
-    /** Uses the supplied response-inspection limits and order. */
-    PrivacyOutputAdvisor(
-            PrivacyService privacyService,
-            PrivacyOutputAction action,
-            String blockExceptionMessage,
-            PrivacyResponseInspectionLimits responseInspectionLimits,
-            int order
-    ) {
-        this(privacyService, action, blockExceptionMessage, responseInspectionLimits,
-                PrivacyEnforcementObserver.noop(), order, false);
-    }
-
-    /** Reports output enforcement to the supplied observer at {@link #DEFAULT_ORDER}. */
-    PrivacyOutputAdvisor(
-            PrivacyService privacyService,
-            PrivacyOutputAction action,
-            String blockExceptionMessage,
-            PrivacyResponseInspectionLimits responseInspectionLimits,
-            PrivacyEnforcementObserver enforcementObserver
-    ) {
-        this(privacyService, action, blockExceptionMessage, responseInspectionLimits,
-                enforcementObserver, DEFAULT_ORDER, false);
-    }
-
     /**
      * Uses the supplied observer and order. When {@code simplifyTokens} is set, session tokens
      * in the protected final response body are simplified.

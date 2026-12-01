@@ -922,7 +922,7 @@ class PrivacyJsonPayloadPolicyTest {
             String text,
             PrivacyOutputAction action
     ) {
-        PrivacyOutputAdvisor advisor = new PrivacyOutputAdvisor(service, action, "Blocked output");
+        PrivacyOutputAdvisor advisor = TestPrivacyAdvisors.output(service, action, "Blocked output");
         ChatResponse chatResponse = new ChatResponse(List.of(new Generation(new AssistantMessage(text))));
         ChatClientResponse response = new ChatClientResponse(chatResponse, Map.of());
         ChatClientResponse protectedResponse = advisor.protectAtApplicationBoundary(handle, response);

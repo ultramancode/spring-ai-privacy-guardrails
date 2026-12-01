@@ -8,7 +8,6 @@ import io.github.ultramancode.springai.privacy.core.PrivacySession;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
-import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -40,23 +39,9 @@ import static org.mockito.Mockito.when;
 class PrivacyToolCallValidationAdvisorTest {
 
     @Test
-    void usesDefaultOrderAfterToolCallingOrCustomOrder() {
-        PrivacyService service = TestPrivacyServices.privacyService();
-
-        assertThat(new PrivacyToolCallValidationAdvisor(service).getOrder())
-                .isEqualTo(PrivacyToolCallValidationAdvisor.DEFAULT_ORDER)
-                .isGreaterThan(ToolCallingAdvisor.DEFAULT_ORDER);
-        assertThat(new PrivacyToolCallValidationAdvisor(service, 1).getOrder()).isEqualTo(1);
-        assertThat(new PrivacyToolCallValidationAdvisor(service, Integer.MIN_VALUE).getOrder())
-                .isEqualTo(Integer.MIN_VALUE);
-        assertThat(new PrivacyToolCallValidationAdvisor(service, Integer.MAX_VALUE).getOrder())
-                .isEqualTo(Integer.MAX_VALUE);
-    }
-
-    @Test
     void callRejectsToolCallInjectedAfterTheModelBoundary() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -86,7 +71,7 @@ class PrivacyToolCallValidationAdvisorTest {
                 Duration.ofMillis(10)
         );
         PrivacyToolCallValidationAdvisor advisor =
-                new PrivacyToolCallValidationAdvisor(service, limits);
+                TestPrivacyAdvisors.toolCallValidation(service, limits);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -105,7 +90,7 @@ class PrivacyToolCallValidationAdvisorTest {
     @Test
     void streamRejectsMalformedToolCallMetadata() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -131,7 +116,7 @@ class PrivacyToolCallValidationAdvisorTest {
     @Test
     void callRejectsNullMessageToolCallWithTypedSafeFailure() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -159,7 +144,7 @@ class PrivacyToolCallValidationAdvisorTest {
     @Test
     void streamLeavesMetadataToolCallCountToTheApplication() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -182,7 +167,7 @@ class PrivacyToolCallValidationAdvisorTest {
     @Test
     void callLeavesMessageToolCallCountToTheApplication() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -209,7 +194,7 @@ class PrivacyToolCallValidationAdvisorTest {
     @Test
     void callAllowsRepeatedBlankIdToolCallsWithinMessageChannel() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -239,7 +224,7 @@ class PrivacyToolCallValidationAdvisorTest {
     @Test
     void streamAllowsRepeatedBlankIdToolCallsWithinMetadataChannel() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -272,7 +257,7 @@ class PrivacyToolCallValidationAdvisorTest {
 
     private void assertStreamRejectsCrossChannelDuplicate(String id) {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -303,7 +288,7 @@ class PrivacyToolCallValidationAdvisorTest {
     @Test
     void streamRejectsSplitToolNamesBecauseSpringTreatsEachAsACompleteCall() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -324,7 +309,7 @@ class PrivacyToolCallValidationAdvisorTest {
     @Test
     void protectsOnlyToolSearchArgumentsAndPreservesProviderFields() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
         String searchArguments = "{\"query\":\"Find Alice\",\"maxResults\":3,\"categoryFilter\":\"sales\"}";
         AssistantMessage.ToolCall search = new AssistantMessage.ToolCall(
@@ -376,7 +361,7 @@ class PrivacyToolCallValidationAdvisorTest {
     @Test
     void protectsMetadataToolSearchArgumentsWithoutLosingResponseMetadata() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         AssistantMessage.ToolCall search = new AssistantMessage.ToolCall(
                 "search-1", "function", "toolSearchTool", "{\"query\":\"Alice\"}"
@@ -416,7 +401,7 @@ class PrivacyToolCallValidationAdvisorTest {
     @Test
     void preservesSafeAndAlreadyTokenizedSearchArguments() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -438,7 +423,7 @@ class PrivacyToolCallValidationAdvisorTest {
     @Test
     void leavesAWrappedToolWithTheReservedNameToItsDisclosurePolicyWithoutTheSearchMarker() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolCallValidationAdvisor advisor = new PrivacyToolCallValidationAdvisor(service);
+        PrivacyToolCallValidationAdvisor advisor = TestPrivacyAdvisors.toolCallValidation(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {

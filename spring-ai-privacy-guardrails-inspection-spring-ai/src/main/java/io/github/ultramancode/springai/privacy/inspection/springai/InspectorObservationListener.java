@@ -31,6 +31,7 @@ final class InspectorObservationListener implements InspectorExecutionListener {
                 .observation(customConvention, DEFAULT_CONVENTION, () -> context, observationRegistry)
                 .start();
         Observation.Scope scope = observation.openScope();
+        // Implements onFinish. The service calls it when the inspector's step ends.
         return (outcome, decision) -> {
             scope.close();
             if (outcome != null) {

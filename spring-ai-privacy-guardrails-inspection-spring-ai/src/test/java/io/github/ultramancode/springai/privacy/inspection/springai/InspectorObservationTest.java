@@ -113,6 +113,24 @@ class InspectorObservationTest {
         assertThat(blocked.getError()).isNull();
     }
 
+    @Test
+    void recordsNoDecisionWhenInspectionStopsWithAnException() {
+        InspectionService inspectionService = new InspectionService(
+                List.of(failingInspector("invalid", InspectionFailureCode.INVALID_RESULT)));
+        ChatClient chatClient = chatClient(inspectionService);
+
+        assertThatThrownBy(() -> chatClient.prompt("private prompt").call().content())
+                .isInstanceOf(InspectionException.class);
+
+        assertThat(inspectorObservations).singleElement().satisfies(stopped -> {
+            assertThat(keyValues(stopped))
+                    .containsEntry("spring.ai.inspector.decision", "none")
+                    .containsEntry("spring.ai.inspector.failure.code", "INVALID_RESULT");
+            assertThat(stopped.getError()).isInstanceOfSatisfying(InspectionException.class,
+                    error -> assertThat(error.code()).isEqualTo(InspectionFailureCode.INVALID_RESULT));
+        });
+    }
+
     private ChatClient chatClient(InspectionService inspectionService) {
         ChatClient.Builder builder = ChatClient.builder(
                 new InspectionTestSupport.RecordingChatModel(), observationRegistry, null, null);

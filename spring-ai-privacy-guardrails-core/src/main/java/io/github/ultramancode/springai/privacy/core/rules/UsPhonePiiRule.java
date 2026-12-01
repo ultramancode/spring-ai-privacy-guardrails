@@ -1,21 +1,15 @@
 package io.github.ultramancode.springai.privacy.core.rules;
 
-import io.github.ultramancode.springai.privacy.core.PatternPiiRule.PatternDefinition;
 import io.github.ultramancode.springai.privacy.core.PatternPiiRule;
-import io.github.ultramancode.springai.privacy.core.PiiAnalysisOptions;
+import io.github.ultramancode.springai.privacy.core.PatternPiiRule.PatternDefinition;
 import io.github.ultramancode.springai.privacy.core.PiiEntityTypes;
 import io.github.ultramancode.springai.privacy.core.PiiRule;
-import io.github.ultramancode.springai.privacy.core.PiiSpan;
-import io.github.ultramancode.springai.privacy.core.PrivacyProcessingLimits;
-
-import java.util.List;
-import java.util.Set;
 
 /**
  * North American Numbering Plan phone numbers in common US formats, checked for valid area and
  * exchange codes. Unseparated ten-digit numbers are matched only after {@code +1}.
  */
-final class UsPhonePiiRule implements PiiRule {
+final class UsPhonePiiRule {
     // An area code or an exchange code. Neither starts with 0 or 1.
     private static final String CODE = "[2-9][0-9]{2}";
     private static final String LINE = "[0-9]{4}";
@@ -35,25 +29,15 @@ final class UsPhonePiiRule implements PiiRule {
         .validator(UsPhonePiiRule::isValidCandidate)
         .build();
 
-    private final PatternPiiRule patternRule = PatternPiiRule.builder()
-        .id(BuiltInPiiRuleIds.US_PHONE)
-        .entityType(PiiEntityTypes.PHONE_NUMBER)
-        .addPattern(PHONE_PATTERN)
-        .build();
-
-    @Override
-    public String id() {
-        return this.patternRule.id();
+    private UsPhonePiiRule() {
     }
 
-    @Override
-    public Set<String> entityTypes() {
-        return this.patternRule.entityTypes();
-    }
-
-    @Override
-    public List<PiiSpan> analyze(String text, PiiAnalysisOptions options, PrivacyProcessingLimits limits) {
-        return this.patternRule.analyze(text, options, limits);
+    static PiiRule create() {
+        return PatternPiiRule.builder()
+            .id(BuiltInPiiRuleIds.US_PHONE)
+            .entityType(PiiEntityTypes.PHONE_NUMBER)
+            .addPattern(PHONE_PATTERN)
+            .build();
     }
 
     /**

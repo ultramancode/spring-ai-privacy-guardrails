@@ -1,22 +1,16 @@
 package io.github.ultramancode.springai.privacy.core.rules;
 
-import io.github.ultramancode.springai.privacy.core.PatternPiiRule.PatternDefinition;
 import io.github.ultramancode.springai.privacy.core.PatternPiiRule;
-import io.github.ultramancode.springai.privacy.core.PiiAnalysisOptions;
+import io.github.ultramancode.springai.privacy.core.PatternPiiRule.PatternDefinition;
 import io.github.ultramancode.springai.privacy.core.PiiEntityTypes;
 import io.github.ultramancode.springai.privacy.core.PiiRule;
-import io.github.ultramancode.springai.privacy.core.PiiSpan;
-import io.github.ultramancode.springai.privacy.core.PrivacyProcessingLimits;
-
-import java.util.List;
-import java.util.Set;
 
 /**
  * Hyphenated Korean business registration number candidates checked with the check digit.
  * A candidate followed by a hyphen and a digit is skipped because it is the start of a
  * longer number, such as an ISBN.
  */
-final class KoreanBrnPiiRule implements PiiRule {
+final class KoreanBrnPiiRule {
     private static final String BRN_EXPRESSION =
             "(?<![A-Za-z0-9])[0-9]{3}-[0-9]{2}-[0-9]{5}(?![A-Za-z0-9])(?!-[0-9])";
     private static final PatternDefinition BRN_PATTERN = PatternDefinition.builder()
@@ -26,25 +20,15 @@ final class KoreanBrnPiiRule implements PiiRule {
         .build();
     private static final int[] CHECK_DIGIT_WEIGHTS = {1, 3, 7, 1, 3, 7, 1, 3, 5};
 
-    private final PatternPiiRule patternRule = PatternPiiRule.builder()
-        .id(BuiltInPiiRuleIds.KR_BRN)
-        .entityType(PiiEntityTypes.KR_BRN)
-        .addPattern(BRN_PATTERN)
-        .build();
-
-    @Override
-    public String id() {
-        return this.patternRule.id();
+    private KoreanBrnPiiRule() {
     }
 
-    @Override
-    public Set<String> entityTypes() {
-        return this.patternRule.entityTypes();
-    }
-
-    @Override
-    public List<PiiSpan> analyze(String text, PiiAnalysisOptions options, PrivacyProcessingLimits limits) {
-        return this.patternRule.analyze(text, options, limits);
+    static PiiRule create() {
+        return PatternPiiRule.builder()
+            .id(BuiltInPiiRuleIds.KR_BRN)
+            .entityType(PiiEntityTypes.KR_BRN)
+            .addPattern(BRN_PATTERN)
+            .build();
     }
 
     /** Validates the tenth digit, the check digit, against the value computed from the first nine digits. */

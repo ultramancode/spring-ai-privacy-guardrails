@@ -1,16 +1,11 @@
 package io.github.ultramancode.springai.privacy.core.rules;
 
-import io.github.ultramancode.springai.privacy.core.PatternPiiRule.PatternDefinition;
 import io.github.ultramancode.springai.privacy.core.PatternPiiRule;
-import io.github.ultramancode.springai.privacy.core.PiiAnalysisOptions;
+import io.github.ultramancode.springai.privacy.core.PatternPiiRule.PatternDefinition;
 import io.github.ultramancode.springai.privacy.core.PiiEntityTypes;
 import io.github.ultramancode.springai.privacy.core.PiiRule;
-import io.github.ultramancode.springai.privacy.core.PiiSpan;
-import io.github.ultramancode.springai.privacy.core.PrivacyProcessingLimits;
 
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -18,7 +13,7 @@ import java.util.stream.Collectors;
  * throughout. A match must have its country's IBAN length and pass the check digits.
  * Letters may be in either case.
  */
-final class IbanPiiRule implements PiiRule {
+final class IbanPiiRule {
     // IBAN length by country code in the SWIFT IBAN Registry, as of release 103 (September 2026).
     private static final Map<String, Integer> IBAN_LENGTHS = Map.ofEntries(
         Map.entry("AD", 24), Map.entry("AE", 23), Map.entry("AL", 28), Map.entry("AT", 20), Map.entry("AZ", 28),
@@ -46,25 +41,15 @@ final class IbanPiiRule implements PiiRule {
         .validator(IbanPiiRule::isValidCandidate)
         .build();
 
-    private final PatternPiiRule patternRule = PatternPiiRule.builder()
-        .id(BuiltInPiiRuleIds.IBAN)
-        .entityType(PiiEntityTypes.IBAN_CODE)
-        .addPattern(IBAN_PATTERN)
-        .build();
-
-    @Override
-    public String id() {
-        return this.patternRule.id();
+    private IbanPiiRule() {
     }
 
-    @Override
-    public Set<String> entityTypes() {
-        return this.patternRule.entityTypes();
-    }
-
-    @Override
-    public List<PiiSpan> analyze(String text, PiiAnalysisOptions options, PrivacyProcessingLimits limits) {
-        return this.patternRule.analyze(text, options, limits);
+    static PiiRule create() {
+        return PatternPiiRule.builder()
+            .id(BuiltInPiiRuleIds.IBAN)
+            .entityType(PiiEntityTypes.IBAN_CODE)
+            .addPattern(IBAN_PATTERN)
+            .build();
     }
 
     /**

@@ -1,6 +1,7 @@
 package io.github.ultramancode.springai.privacy.core.rules;
 
 import io.github.ultramancode.springai.privacy.core.PiiAnalysisOptions;
+import io.github.ultramancode.springai.privacy.core.PiiRule;
 import io.github.ultramancode.springai.privacy.core.PiiSpan;
 import io.github.ultramancode.springai.privacy.core.PrivacyFailureCode;
 import io.github.ultramancode.springai.privacy.core.PrivacyGuardrailException;
@@ -13,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class KoreanMobilePhonePiiRuleTest {
-    private final KoreanMobilePhonePiiRule rule = new KoreanMobilePhonePiiRule();
+    private final PiiRule rule = KoreanMobilePhonePiiRule.create();
 
     @Test
     void detectsSupportedFormsAtOriginalUtf16Positions() {

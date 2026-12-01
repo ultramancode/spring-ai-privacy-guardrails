@@ -1,20 +1,15 @@
 package io.github.ultramancode.springai.privacy.core.rules;
 
-import io.github.ultramancode.springai.privacy.core.PatternPiiRule.PatternDefinition;
 import io.github.ultramancode.springai.privacy.core.PatternPiiRule;
-import io.github.ultramancode.springai.privacy.core.PiiAnalysisOptions;
+import io.github.ultramancode.springai.privacy.core.PatternPiiRule.PatternDefinition;
 import io.github.ultramancode.springai.privacy.core.PiiEntityTypes;
 import io.github.ultramancode.springai.privacy.core.PiiRule;
-import io.github.ultramancode.springai.privacy.core.PiiSpan;
-import io.github.ultramancode.springai.privacy.core.PrivacyProcessingLimits;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Set;
 
 /** Korean foreigner registration number candidates checked for a valid birth date. */
-final class KoreanFrnPiiRule implements PiiRule {
+final class KoreanFrnPiiRule {
     private static final String FRN_EXPRESSION =
             "(?<![A-Za-z0-9])[0-9]{6}-?[5-8][0-9]{6}(?![A-Za-z0-9])";
     private static final PatternDefinition FRN_PATTERN = PatternDefinition.builder()
@@ -23,25 +18,15 @@ final class KoreanFrnPiiRule implements PiiRule {
         .validator(KoreanFrnPiiRule::isValidCandidate)
         .build();
 
-    private final PatternPiiRule patternRule = PatternPiiRule.builder()
-        .id(BuiltInPiiRuleIds.KR_FRN)
-        .entityType(PiiEntityTypes.KR_FRN)
-        .addPattern(FRN_PATTERN)
-        .build();
-
-    @Override
-    public String id() {
-        return this.patternRule.id();
+    private KoreanFrnPiiRule() {
     }
 
-    @Override
-    public Set<String> entityTypes() {
-        return this.patternRule.entityTypes();
-    }
-
-    @Override
-    public List<PiiSpan> analyze(String text, PiiAnalysisOptions options, PrivacyProcessingLimits limits) {
-        return this.patternRule.analyze(text, options, limits);
+    static PiiRule create() {
+        return PatternPiiRule.builder()
+            .id(BuiltInPiiRuleIds.KR_FRN)
+            .entityType(PiiEntityTypes.KR_FRN)
+            .addPattern(FRN_PATTERN)
+            .build();
     }
 
     /**

@@ -8,6 +8,7 @@ description: >-
 **English** | [한국어](ko/observability.md)
 
 Observers let an application record where privacy protection ran and what content inspection decided.
+Inspector observations show how long each inspector took.
 
 ## A Completed Customer Lookup
 
@@ -41,6 +42,7 @@ The `Error` badge in this trace indicates that output inspection blocked respons
 | --- | --- | --- |
 | `PrivacyEnforcementObserver` | Protection boundary and outcome | Count model-input protection, tool-input disclosure or output blocking events |
 | `InspectionObserver` | Inspection phase, streaming flag, decision and inspector outcomes or failure | Count input/output decisions and inspect finding categories, codes and optional scores |
+| [Inspector observation](#inspector-observations) | Duration, inspector ID, inspection phase, decision and failure code of each inspector execution | Show each inspector as a trace span and compare inspector durations |
 
 `PROTECTED` means the boundary processing completed. It does not establish that PII was detected or changed.
 One request can emit multiple events, so an event count is not a request count.
@@ -56,4 +58,39 @@ See the following guides for Observer registration examples:
 - [Privacy runtime observation](privacy.md#privacy-safe-runtime-observation)
 - [Inspection observability](inspection.md#observability)
 
-The application configures the Langfuse integration, request correlation and duration measurement.
+## Inspector Observations
+
+Each inspector execution is reported as a Micrometer `Observation` named `spring.ai.inspector`.
+With Micrometer tracing, each execution appears as a span named `inspect <inspector ID>`.
+With Micrometer metrics, its duration is recorded as a timer.
+
+| Key | Values |
+| --- | --- |
+| `spring.ai.inspector.id` | Configured inspector ID |
+| `spring.ai.inspector.phase` | `MODEL_REQUEST` or `FINAL_OUTPUT` |
+| `spring.ai.inspector.decision` | `ALLOW`, `BLOCK`, or `none` if inspection stopped with an exception before deciding |
+| `spring.ai.inspector.failure.code` | The inspector's failure code, such as `TIMEOUT`, or `none` |
+
+`decision` is the inspection decision after that inspector. `BLOCK` means inspection stopped at
+that inspector because the content policy blocked its findings or its failure was handled with
+`FAIL_CLOSED`. `ALLOW` means the request continued to the next inspector or was allowed.
+An inspector allowed by `FAIL_OPEN` after a failure has `decision=ALLOW` and a failure code.
+Observations with a failure code also record an error.
+Inspector observations contain no prompt, response or findings.
+
+Inspector observations are recorded under the ChatClient's advisor observations, including streaming calls.
+
+- Input inspectors run under `ModelRequestBoundaryAdvisor` before each model call, including calls in the tool loop.
+- Output inspectors run under `InspectionOutputAdvisor` after the response is complete.
+
+Inspectors that do not run because inspection stopped earlier or a privacy requirement was not met
+are not reported. `InspectionObserver` still receives the resulting report or failure.
+
+### Connect the Registry
+
+The ChatClient Spring Boot starter and the inspection starter use the application's `ObservationRegistry` bean.
+Without one, inspector observations are not recorded.
+For explicit factory configuration, set `observationRegistry(...)` on `GuardrailsChatClientFactory.builder()`.
+
+To change the name or keys, register an `InspectorObservationConvention` bean or set
+`inspectorObservationConvention(...)` on the builder.

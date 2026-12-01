@@ -8,7 +8,7 @@ description: >-
 [English](../inspection.md) | **한국어**
 
 <!-- i18n-source: docs/inspection.md -->
-<!-- i18n-source-sha256: 12af89847cc878a2e625c776f5f670d18a735a82364986941ba8120f4f01acaf -->
+<!-- i18n-source-sha256: 5a679ee40865f1a7d56b85a078be206b43381064acd376ae5a9ab101c93eb28e -->
 
 콘텐츠 검사는 모델에 전달할 텍스트를 검사합니다.
 검사에서 발견한 내용을 바탕으로 정책이 요청의 허용 여부를 결정합니다.
@@ -560,6 +560,9 @@ InspectionObserver inspectionObserver() {
 
 두 콜백 모두 `InspectionExecution`을 받습니다. `phase()`는 모델 요청 검사(`MODEL_REQUEST`)
 또는 최종 출력 검사(`FINAL_OUTPUT`)를 나타냅니다. `streaming()`은 스트리밍 호출 여부입니다.
+
+검사기 실행마다 소요 시간을 담은 Micrometer 관측도 기록됩니다.
+자세한 내용은 [검사기 관측](observability.md#검사기-관측)을 참고하세요.
 
 ## 검사 범위와 한도
 

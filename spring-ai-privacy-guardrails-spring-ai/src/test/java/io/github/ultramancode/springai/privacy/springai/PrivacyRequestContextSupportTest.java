@@ -7,7 +7,6 @@ import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 
-import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
 
@@ -24,22 +23,13 @@ class PrivacyRequestContextSupportTest {
                     Map.of("application", "kept")
             );
             request = PrivacyRequestContextSupport.attachLifecycle(request, session.handle());
-            request = PrivacyOutputContextSupport.attachResponseInspectionLimits(
-                    request,
-                    new PrivacyResponseInspectionLimits(
-                            16,
-                            1_024,
-                            1_024,
-                            Duration.ofSeconds(1)
-                    )
-            );
             request = PrivacyToolExecutionContextSupport.attachValidatedToolCallbackSnapshot(request);
             request = PrivacyToolExecutionContextSupport.attachRegisteredToolNames(
                     request,
                     Set.of("lookup")
             );
 
-            assertThat(request.context()).hasSize(6);
+            assertThat(request.context()).hasSize(5);
             assertThat(PrivacyRequestContextSupport.withoutInternalPrivacyContext(request.context()))
                     .containsExactly(Map.entry("application", "kept"));
 

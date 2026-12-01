@@ -58,9 +58,6 @@ See the following guides for Observer registration examples:
 - [Privacy runtime observation](privacy.md#privacy-safe-runtime-observation)
 - [Inspection observability](inspection.md#observability)
 
-The application configures the Langfuse integration, request correlation and duration measurement
-other than inspector observations.
-
 ## Inspector Observations
 
 Each inspector execution is reported as a Micrometer `Observation` named `spring.ai.inspector`.
@@ -79,15 +76,12 @@ that inspector because the content policy blocked its findings or its failure wa
 `FAIL_CLOSED`. `ALLOW` means the request continued to the next inspector or was allowed.
 An inspector allowed by `FAIL_OPEN` after a failure has `decision=ALLOW` and a failure code.
 Observations with a failure code also record an error.
-Keys contain no prompt, response or findings.
+Inspector observations contain no prompt, response or findings.
 
 Inspector observations are recorded under the ChatClient's advisor observations, including streaming calls.
 
 - Input inspectors run under `ModelRequestBoundaryAdvisor` before each model call, including calls in the tool loop.
 - Output inspectors run under `InspectionOutputAdvisor` after the response is complete.
-
-Advisor observations include the time of later advisors and the model call.
-Use inspector observations to see the time spent on inspection.
 
 Inspectors that do not run because inspection stopped earlier or a privacy requirement was not met
 are not reported. `InspectionObserver` still receives the resulting report or failure.
@@ -96,8 +90,7 @@ are not reported. `InspectionObserver` still receives the resulting report or fa
 
 The ChatClient Spring Boot starter and the inspection starter use the application's `ObservationRegistry` bean.
 Without one, inspector observations are not recorded.
-Register an `InspectorObservationConvention` bean to change the name or keys.
-For explicit factory configuration, set `observationRegistry(...)` and `inspectorObservationConvention(...)`
-on `GuardrailsChatClientFactory.builder()`.
-When constructing `InspectionChatClientConfigurer` or `InspectionOutputAdvisor` directly,
-pass the same `ObservationRegistry` given to the `ChatClient`.
+For explicit factory configuration, set `observationRegistry(...)` on `GuardrailsChatClientFactory.builder()`.
+
+To change the name or keys, register an `InspectorObservationConvention` bean or set
+`inspectorObservationConvention(...)` on the builder.

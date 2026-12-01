@@ -8,7 +8,7 @@ description: >-
 [English](../privacy.md) | **한국어**
 
 <!-- i18n-source: docs/privacy.md -->
-<!-- i18n-source-sha256: 5ab69b529c840364bd84a0d7184d6ed5891e9bb111a817136cad7ae9fb0931f3 -->
+<!-- i18n-source-sha256: 8eb8ae7f6f4aacadd12f4f8f431351c153e20437859139320eadbd29053ef0a2 -->
 
 개인정보 보호는 탐지된 개인정보를 요청별 불투명 토큰으로 바꾸어 모델에 전달합니다.
 도구에는 정책이 허용한 원문만 공개하고, 도구 결과도 모델이나 애플리케이션에
@@ -955,8 +955,7 @@ Factory가 모델 요청과 도구의 개인정보 보호 처리에 옵저버를
 최종 출력 보호를 활성화하면 출력 처리 결과도 받습니다.
 
 개인정보 보호를 직접 조립할 때는 `PrivacyChatClientConfigurer`와
-`PrivacyToolCallbackFactory`에 옵저버를 각각 지정하세요. `PrivacyOutputAdvisor`를
-직접 생성한다면 생성자에도 옵저버를 전달하세요.
+`PrivacyToolCallbackFactory`에 옵저버를 각각 지정하세요.
 
 ## 저장 데이터와 진단 정보
 

@@ -162,14 +162,12 @@ public final class PrivacyService {
     }
 
     /**
-     * Internal integration entry point for scalar texts from a validated JSON document.
+     * Analyzes scalar texts from a validated JSON document.
      * The number of texts is bounded by {@link PrivacyProcessingLimits#maxValueTreeNodes()},
      * while each analyzer batch respects {@link PrivacyProcessingLimits#maxAnalysisSegments()}.
      * Combined text and newly collected analyzer span limits apply across the operation.
-     *
-     * @hidden
      */
-    public List<List<ResolvedPiiSpan>> analyzeTextsFromJsonScalars(
+    private List<List<ResolvedPiiSpan>> analyzeTextsFromJsonScalars(
             PrivacyContextHandle handle, List<String> texts) {
         Objects.requireNonNull(texts, "texts must not be null");
         if (texts.size() > this.processingLimits.maxValueTreeNodes()) {

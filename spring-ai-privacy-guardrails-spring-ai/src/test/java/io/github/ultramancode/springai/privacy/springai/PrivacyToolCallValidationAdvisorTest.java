@@ -35,7 +35,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class PrivacyToolCallValidationAdvisorTest {
@@ -78,71 +77,7 @@ class PrivacyToolCallValidationAdvisorTest {
     }
 
     @Test
-    void callRejectsExplicitLimitsThatConflictWithOuterOutputLimitsBeforeModelInvocation() {
-        PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyResponseInspectionLimits toolLimits = new PrivacyResponseInspectionLimits(
-                10,
-                1_000,
-                1_000,
-                Duration.ofSeconds(1)
-        );
-        PrivacyResponseInspectionLimits outputLimits = new PrivacyResponseInspectionLimits(
-                20,
-                2_000,
-                2_000,
-                Duration.ofSeconds(2)
-        );
-        PrivacyToolCallValidationAdvisor advisor =
-                new PrivacyToolCallValidationAdvisor(service, toolLimits);
-        CallAdvisorChain chain = mock(CallAdvisorChain.class);
-
-        try (PrivacySession session = service.openSession()) {
-            ChatClientRequest request = PrivacyOutputContextSupport.attachResponseInspectionLimits(
-                    activeToolRequest(session, service),
-                    outputLimits
-            );
-
-            assertThatThrownBy(() -> advisor.adviseCall(request, chain))
-                    .isInstanceOfSatisfying(PrivacyGuardrailException.class, failure -> {
-                        assertThat(failure.code()).isEqualTo(PrivacyFailureCode.TRANSFORMATION_CONFLICT);
-                        assertThat(failure.phase()).isEqualTo(PrivacyPhase.TOOL_INPUT);
-                        assertThat(failure)
-                                .hasMessage("Conflicting response inspection limits are configured for tool execution");
-                    });
-            verifyNoInteractions(chain);
-        }
-    }
-
-    @Test
-    void callAllowsExplicitLimitsThatMatchOuterOutputLimits() {
-        PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyResponseInspectionLimits limits = new PrivacyResponseInspectionLimits(
-                10,
-                1_000,
-                1_000,
-                Duration.ofSeconds(1)
-        );
-        PrivacyToolCallValidationAdvisor advisor =
-                new PrivacyToolCallValidationAdvisor(service, limits);
-        CallAdvisorChain chain = mock(CallAdvisorChain.class);
-
-        try (PrivacySession session = service.openSession()) {
-            ChatClientRequest request = PrivacyOutputContextSupport.attachResponseInspectionLimits(
-                    activeToolRequest(session, service),
-                    limits
-            );
-            when(chain.nextCall(any())).thenReturn(validatedResponse(
-                    request,
-                    new ChatResponse(List.of(new Generation(new AssistantMessage("safe response")))),
-                    Set.of("customerLookup")
-            ));
-
-            assertThat(advisor.adviseCall(request, chain).chatResponse()).isNotNull();
-        }
-    }
-
-    @Test
-    void streamDoesNotApplyOrCompareToolExecutionLimitsWhenNoToolsAreRegistered() {
+    void streamDoesNotApplyToolExecutionLimitsWhenNoToolsAreRegistered() {
         PrivacyService service = TestPrivacyServices.privacyService();
         PrivacyResponseInspectionLimits limits = new PrivacyResponseInspectionLimits(
                 2,
@@ -155,10 +90,7 @@ class PrivacyToolCallValidationAdvisorTest {
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
-            ChatClientRequest request = PrivacyOutputContextSupport.attachResponseInspectionLimits(
-                    activeRequest(session),
-                    PrivacyResponseInspectionLimits.defaults()
-            );
+            ChatClientRequest request = activeRequest(session);
             ChatClientResponse response = validatedResponse(
                     request,
                     new ChatResponse(List.of(new Generation(new AssistantMessage("safe response")))),

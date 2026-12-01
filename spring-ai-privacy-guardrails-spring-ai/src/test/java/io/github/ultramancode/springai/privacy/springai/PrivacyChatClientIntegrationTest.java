@@ -477,6 +477,41 @@ class PrivacyChatClientIntegrationTest {
         assertThat(service.activeSessionCount()).isZero();
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void outputProtectionAppliesConfiguredResponseLimitsWithoutTools(boolean streaming) {
+        PrivacyService service = TestPrivacyServices.privacyService();
+        PrivacyResponseInspectionLimits limits = new PrivacyResponseInspectionLimits(
+                10,
+                1,
+                1_000,
+                Duration.ofSeconds(1)
+        );
+        ChatClient chatClient = PrivacyChatClientConfigurer.builder(service)
+                .outputProtection(PrivacyOutputAction.TOKENIZE, "blocked")
+                .responseInspectionLimits(limits)
+                .build()
+                .configure(ChatClient.builder(new RecordingPromptModel()))
+                .build();
+        ChatClient.ChatClientRequestSpec request = chatClient.prompt().user("hello");
+        String expectedMessage = "Model response exceeded the configured privacy inspection limit";
+
+        if (streaming) {
+            StepVerifier.create(request.stream().content())
+                    .expectErrorSatisfies(error -> assertThat(error)
+                            .isInstanceOfSatisfying(PrivacyGuardrailException.class, failure ->
+                                    assertThat(failure.phase()).isEqualTo(PrivacyPhase.OUTPUT_POLICY))
+                            .hasMessage(expectedMessage))
+                    .verify(Duration.ofSeconds(5));
+        } else {
+            assertThatThrownBy(() -> request.call().content())
+                    .isInstanceOfSatisfying(PrivacyGuardrailException.class, failure ->
+                            assertThat(failure.phase()).isEqualTo(PrivacyPhase.OUTPUT_POLICY))
+                    .hasMessage(expectedMessage);
+        }
+        assertThat(service.activeSessionCount()).isZero();
+    }
+
     @Test
     void toolContextAdvisorAttachesSessionToToolOptionsInjectedAfterInputAdvisor() {
         PrivacyService service = TestPrivacyServices.privacyService();

@@ -986,8 +986,7 @@ The factory connects it to model-request and tool protection, as well as final
 output protection when enabled.
 
 When assembling privacy protection directly, configure the observer on
-`PrivacyChatClientConfigurer` and `PrivacyToolCallbackFactory`. If creating a
-`PrivacyOutputAdvisor` directly, pass the observer to its constructor too.
+`PrivacyChatClientConfigurer` and `PrivacyToolCallbackFactory`.
 
 ## Stored Data and Diagnostics
 

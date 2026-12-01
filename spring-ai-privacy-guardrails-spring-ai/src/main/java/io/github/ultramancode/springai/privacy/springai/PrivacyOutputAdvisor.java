@@ -26,8 +26,9 @@ import java.util.Objects;
 
 /**
  * Configures privacy protection for final output, including {@code returnDirect} tool results.
- * The {@link PrivacyLifecycleAdvisor} applies the configured output action before
- * closing the privacy session.
+ * {@link PrivacyChatClientConfigurer} registers this advisor when output protection is
+ * configured on its builder. The {@link PrivacyLifecycleAdvisor} applies the configured
+ * output action before closing the privacy session.
  *
  * <p>Response changes made outside the lifecycle advisor's position are not covered
  * by this protection.</p>
@@ -52,150 +53,55 @@ public final class PrivacyOutputAdvisor implements CallAdvisor, StreamAdvisor {
     private final int order;
     private final boolean simplifyTokens;
 
-    /**
-     * Creates a tokenizing output boundary with default limits and order.
-     *
-     * @param privacyService service that owns request sessions and transformations
-     */
-    public PrivacyOutputAdvisor(PrivacyService privacyService) {
-        this(
-                privacyService,
-                DEFAULT_ACTION,
-                DEFAULT_BLOCK_EXCEPTION_MESSAGE,
-                PrivacyResponseInspectionLimits.defaults(),
-                PrivacyEnforcementObserver.noop(),
-                DEFAULT_ORDER
-        );
+    /** Uses {@link #DEFAULT_ACTION} with default response-inspection limits at {@link #DEFAULT_ORDER}. */
+    PrivacyOutputAdvisor(PrivacyService privacyService) {
+        this(privacyService, DEFAULT_ACTION, DEFAULT_BLOCK_EXCEPTION_MESSAGE);
     }
 
-    /**
-     * Creates an output boundary with default response-inspection limits and order.
-     *
-     * @param privacyService service that owns request sessions and transformations
-     * @param action action applied when sensitive output is detected
-     * @param blockExceptionMessage non-sensitive message used by {@link PrivacyOutputAction#BLOCK}
-     */
-    public PrivacyOutputAdvisor(PrivacyService privacyService, PrivacyOutputAction action, String blockExceptionMessage) {
-        this(
-                privacyService,
-                action,
-                blockExceptionMessage,
-                PrivacyResponseInspectionLimits.defaults(),
-                PrivacyEnforcementObserver.noop(),
-                DEFAULT_ORDER
-        );
+    /** Uses default response-inspection limits at {@link #DEFAULT_ORDER}. */
+    PrivacyOutputAdvisor(PrivacyService privacyService, PrivacyOutputAction action, String blockExceptionMessage) {
+        this(privacyService, action, blockExceptionMessage, PrivacyResponseInspectionLimits.defaults());
     }
 
-    /**
-     * Creates an output boundary with application-selected response-inspection limits.
-     *
-     * @param privacyService service that owns request sessions and transformations
-     * @param action action applied when sensitive output is detected
-     * @param blockExceptionMessage non-sensitive message used by {@link PrivacyOutputAction#BLOCK}
-     * @param responseInspectionLimits configured limits for inspecting call and stream responses
-     */
-    public PrivacyOutputAdvisor(
+    /** Uses the supplied response-inspection limits at {@link #DEFAULT_ORDER}. */
+    PrivacyOutputAdvisor(
             PrivacyService privacyService,
             PrivacyOutputAction action,
             String blockExceptionMessage,
             PrivacyResponseInspectionLimits responseInspectionLimits
     ) {
-        this(
-                privacyService,
-                action,
-                blockExceptionMessage,
-                responseInspectionLimits,
-                PrivacyEnforcementObserver.noop(),
-                DEFAULT_ORDER
-        );
+        this(privacyService, action, blockExceptionMessage, responseInspectionLimits, DEFAULT_ORDER);
     }
 
-    /**
-     * Creates an output boundary at an application-selected advisor order.
-     *
-     * @param privacyService service that owns request sessions and transformations
-     * @param action action applied when sensitive output is detected
-     * @param blockExceptionMessage non-sensitive message used by {@link PrivacyOutputAction#BLOCK}
-     * @param responseInspectionLimits configured limits for inspecting call and stream responses
-     * @param order Spring AI advisor order
-     */
-    public PrivacyOutputAdvisor(
+    /** Uses the supplied response-inspection limits and order. */
+    PrivacyOutputAdvisor(
             PrivacyService privacyService,
             PrivacyOutputAction action,
             String blockExceptionMessage,
             PrivacyResponseInspectionLimits responseInspectionLimits,
             int order
     ) {
-        this(
-                privacyService,
-                action,
-                blockExceptionMessage,
-                responseInspectionLimits,
-                PrivacyEnforcementObserver.noop(),
-                order
-        );
+        this(privacyService, action, blockExceptionMessage, responseInspectionLimits,
+                PrivacyEnforcementObserver.noop(), order, false);
     }
 
-    /**
-     * Creates an output boundary with an optional privacy-safe observer and default order.
-     *
-     * @param privacyService service that owns request sessions and transformations
-     * @param action action applied when sensitive output is detected
-     * @param blockExceptionMessage non-sensitive message used by {@link PrivacyOutputAction#BLOCK}
-     * @param responseInspectionLimits configured limits for inspecting call and stream responses
-     * @param enforcementObserver observer for boundary and outcome events only
-     */
-    public PrivacyOutputAdvisor(
+    /** Reports output enforcement to the supplied observer at {@link #DEFAULT_ORDER}. */
+    PrivacyOutputAdvisor(
             PrivacyService privacyService,
             PrivacyOutputAction action,
             String blockExceptionMessage,
             PrivacyResponseInspectionLimits responseInspectionLimits,
             PrivacyEnforcementObserver enforcementObserver
     ) {
-        this(
-                privacyService,
-                action,
-                blockExceptionMessage,
-                responseInspectionLimits,
-                enforcementObserver,
-                DEFAULT_ORDER
-        );
-    }
-
-    /**
-     * Creates an output boundary with an optional privacy-safe observer at a selected order.
-     *
-     * @param privacyService service that owns request sessions and transformations
-     * @param action action applied when sensitive output is detected
-     * @param blockExceptionMessage non-sensitive message used by {@link PrivacyOutputAction#BLOCK}
-     * @param responseInspectionLimits configured limits for inspecting call and stream responses
-     * @param enforcementObserver observer for boundary and outcome events only
-     * @param order Spring AI advisor order
-     */
-    public PrivacyOutputAdvisor(
-            PrivacyService privacyService,
-            PrivacyOutputAction action,
-            String blockExceptionMessage,
-            PrivacyResponseInspectionLimits responseInspectionLimits,
-            PrivacyEnforcementObserver enforcementObserver,
-            int order
-    ) {
         this(privacyService, action, blockExceptionMessage, responseInspectionLimits,
-                enforcementObserver, order, false);
+                enforcementObserver, DEFAULT_ORDER, false);
     }
 
     /**
-     * Creates an output boundary with optional final response body token simplification.
-     *
-     * @param privacyService service that owns request sessions and transformations
-     * @param action action applied when sensitive output is detected
-     * @param blockExceptionMessage non-sensitive message used by {@link PrivacyOutputAction#BLOCK}
-     * @param responseInspectionLimits configured limits for inspecting call and stream responses
-     * @param enforcementObserver observer for boundary and outcome events only
-     * @param order Spring AI advisor order
-     * @param simplifyTokens whether to simplify session tokens in the protected final response body
+     * Uses the supplied observer and order. When {@code simplifyTokens} is set, session tokens
+     * in the protected final response body are simplified.
      */
-    public PrivacyOutputAdvisor(
+    PrivacyOutputAdvisor(
             PrivacyService privacyService,
             PrivacyOutputAction action,
             String blockExceptionMessage,
@@ -223,13 +129,13 @@ public final class PrivacyOutputAdvisor implements CallAdvisor, StreamAdvisor {
     @Override
     public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
         PrivacyContextHandle handle = requireActiveHandle(request);
-        return chain.nextCall(prepareOutputBoundaryRequest(request, handle));
+        return chain.nextCall(PrivacyRequestContextSupport.attachHandle(request, handle));
     }
 
     @Override
     public Flux<ChatClientResponse> adviseStream(ChatClientRequest request, StreamAdvisorChain chain) {
         PrivacyContextHandle handle = requireActiveHandle(request);
-        return chain.nextStream(prepareOutputBoundaryRequest(request, handle));
+        return chain.nextStream(PrivacyRequestContextSupport.attachHandle(request, handle));
     }
 
     ChatClientResponse protectAtApplicationBoundary(
@@ -387,18 +293,6 @@ public final class PrivacyOutputAdvisor implements CallAdvisor, StreamAdvisor {
                         policyInput, PrivacyPhase.OUTPUT_POLICY, this.privacyService.processingLimits());
             }
         };
-    }
-
-    private ChatClientRequest prepareOutputBoundaryRequest(
-            ChatClientRequest request,
-            PrivacyContextHandle handle
-    ) {
-        ChatClientRequest requestWithInspectionLimits =
-                PrivacyOutputContextSupport.attachResponseInspectionLimits(
-                        request,
-                        this.responseInspectionLimits
-                );
-        return PrivacyRequestContextSupport.attachHandle(requestWithInspectionLimits, handle);
     }
 
     private Flux<ChatClientResponse> bufferAndProtect(

@@ -131,6 +131,23 @@ class InspectorObservationTest {
         });
     }
 
+    @Test
+    void makesEachInspectorObservationCurrentOnlyWhileThatInspectorRuns() {
+        List<Observation> currentObservations = new CopyOnWriteArrayList<>();
+        InspectionService inspectionService = new InspectionService(List.of(
+                currentObservationRecordingInspector("first", currentObservations),
+                currentObservationRecordingInspector("second", currentObservations)));
+        ChatClient chatClient = chatClient(inspectionService);
+
+        chatClient.prompt("private prompt").call().content();
+
+        assertThat(currentObservations).extracting(Observation::getContextView)
+                .containsExactlyElementsOf(inspectorObservations);
+        assertThat(inspectorObservations).extracting(InspectorObservationTest::parentAdvisorName)
+                .containsExactly("ModelRequestBoundaryAdvisor", "ModelRequestBoundaryAdvisor",
+                        "InspectionOutputAdvisor", "InspectionOutputAdvisor");
+    }
+
     private ChatClient chatClient(InspectionService inspectionService) {
         ChatClient.Builder builder = ChatClient.builder(
                 new InspectionTestSupport.RecordingChatModel(), observationRegistry, null, null);
@@ -147,6 +164,15 @@ class InspectorObservationTest {
     private static ContentInspector allowingInspector(String inspectorId) {
         return inspector(inspectorId, request -> InspectionResult.completed(
                 request.segments().stream().map(ContentSegment::id).collect(Collectors.toSet()), List.of()));
+    }
+
+    private ContentInspector currentObservationRecordingInspector(String inspectorId,
+            List<Observation> currentObservations) {
+        ContentInspector allowingInspector = allowingInspector(inspectorId);
+        return inspector(inspectorId, request -> {
+            currentObservations.add(observationRegistry.getCurrentObservation());
+            return allowingInspector.inspect(request);
+        });
     }
 
     private static ContentInspector failingInspector(String inspectorId, InspectionFailureCode failureCode) {

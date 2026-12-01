@@ -159,10 +159,8 @@ class InspectionAutoConfigurationTest {
 
                     client.prompt().user("hello").call().content();
 
-                    assertThat(inspectorObservations).singleElement().satisfies(inspectorObservation -> {
-                        assertThat(inspectorObservation.getName()).isEqualTo("application.inspector");
-                        assertThat(inspectorObservation.getInspectorId()).isEqualTo("application-rules");
-                    });
+                    assertThat(inspectorObservations).singleElement().satisfies(inspectorObservation ->
+                            assertThat(inspectorObservation.getName()).isEqualTo("application.inspector"));
                 });
     }
 

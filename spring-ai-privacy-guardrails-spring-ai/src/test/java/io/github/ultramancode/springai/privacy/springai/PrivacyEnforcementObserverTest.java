@@ -58,7 +58,7 @@ class PrivacyEnforcementObserverTest {
                 ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", Set.of("PERSON"))),
                 observer
         );
-        PrivacyOutputAdvisor outputBoundary = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor outputBoundary = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -110,7 +110,7 @@ class PrivacyEnforcementObserverTest {
     void blockedApplicationOutputReportsBlockedBeforeTheSafeExceptionEscapes() {
         PrivacyService service = TestPrivacyServices.privacyService();
         List<PrivacyEnforcementEvent> events = new ArrayList<>();
-        PrivacyOutputAdvisor outputBoundary = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor outputBoundary = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.BLOCK,
                 "blocked",
@@ -203,7 +203,7 @@ class PrivacyEnforcementObserverTest {
     void returnDirectApplicationOutputReportsProtectedExactlyOnce() {
         PrivacyService service = TestPrivacyServices.privacyService();
         List<PrivacyEnforcementEvent> events = new ArrayList<>();
-        PrivacyOutputAdvisor outputBoundary = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor outputBoundary = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.REDACT,
                 "blocked",
@@ -243,7 +243,7 @@ class PrivacyEnforcementObserverTest {
     void streamingApplicationOutputReportsOnceAfterTheLogicalResponseCompletes() {
         PrivacyService service = TestPrivacyServices.privacyService();
         List<PrivacyEnforcementEvent> events = new ArrayList<>();
-        PrivacyOutputAdvisor outputBoundary = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor outputBoundary = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -268,7 +268,7 @@ class PrivacyEnforcementObserverTest {
     void streamingApplicationOutputReportsAfterProtectionWhenReplayIsCancelled() {
         PrivacyService service = TestPrivacyServices.privacyService();
         List<PrivacyEnforcementEvent> events = new ArrayList<>();
-        PrivacyOutputAdvisor outputBoundary = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor outputBoundary = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.TOKENIZE,
                 "blocked",
@@ -294,7 +294,7 @@ class PrivacyEnforcementObserverTest {
     void streamingApplicationOutputReportsBlockedOnlyForItsOwnPolicyDecision() {
         PrivacyService service = TestPrivacyServices.privacyService();
         List<PrivacyEnforcementEvent> events = new ArrayList<>();
-        PrivacyOutputAdvisor outputBoundary = new PrivacyOutputAdvisor(
+        PrivacyOutputAdvisor outputBoundary = TestPrivacyAdvisors.output(
                 service,
                 PrivacyOutputAction.BLOCK,
                 "blocked",

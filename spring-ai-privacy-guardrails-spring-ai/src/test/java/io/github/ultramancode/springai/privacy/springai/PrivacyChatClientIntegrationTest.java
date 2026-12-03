@@ -543,7 +543,7 @@ class PrivacyChatClientIntegrationTest {
         ChatClient chatClient = PrivacyChatClientConfigurer.builder(service).build().configure(ChatClient.builder(model))
                 .build();
         ChatClient.ChatClientRequestSpec request = chatClient.prompt().user("hello")
-                .advisors(new PrivacyToolCallValidationAdvisor(service, 1));
+                .advisors(TestPrivacyAdvisors.toolCallValidation(service, 1));
         String expectedMessage = "Privacy advisor layout requires exactly one managed PrivacyToolCallValidationAdvisor";
 
         if (streaming) {

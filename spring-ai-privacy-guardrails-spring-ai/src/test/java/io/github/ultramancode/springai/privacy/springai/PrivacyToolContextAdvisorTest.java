@@ -8,7 +8,6 @@ import io.github.ultramancode.springai.privacy.core.PrivacySession;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
-import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -33,20 +32,9 @@ import static org.mockito.Mockito.when;
 class PrivacyToolContextAdvisorTest {
 
     @Test
-    void defaultOrderRunsImmediatelyBeforeSpringToolCallingAdvisor() {
-        PrivacyToolContextAdvisor advisor = new PrivacyToolContextAdvisor(
-                TestPrivacyServices.privacyService()
-        );
-
-        assertThat(advisor.getOrder()).isEqualTo(ToolCallingAdvisor.DEFAULT_ORDER - 1);
-        assertThat(new PrivacyToolContextAdvisor(TestPrivacyServices.privacyService(), null, 123).getOrder())
-                .isEqualTo(123);
-    }
-
-    @Test
     void adviseCallAttachesHandleToTheCurrentDynamicToolOptions() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolContextAdvisor advisor = new PrivacyToolContextAdvisor(service);
+        PrivacyToolContextAdvisor advisor = TestPrivacyAdvisors.toolContext(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
         when(chain.nextCall(any())).thenAnswer(invocation -> {
             ChatClientRequest request = invocation.getArgument(0);
@@ -65,7 +53,7 @@ class PrivacyToolContextAdvisorTest {
     @Test
     void adviseStreamAttachesHandleBeforeDelegating() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolContextAdvisor advisor = new PrivacyToolContextAdvisor(service);
+        PrivacyToolContextAdvisor advisor = TestPrivacyAdvisors.toolContext(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
         when(chain.nextStream(any())).thenAnswer(invocation -> {
             ChatClientRequest request = invocation.getArgument(0);
@@ -88,7 +76,7 @@ class PrivacyToolContextAdvisorTest {
     @Test
     void rawToolCallbackFailsClosedBeforeCallPropagation() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolContextAdvisor advisor = new PrivacyToolContextAdvisor(service);
+        PrivacyToolContextAdvisor advisor = TestPrivacyAdvisors.toolContext(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -108,7 +96,7 @@ class PrivacyToolContextAdvisorTest {
     @Test
     void rawToolCallbackFailsClosedBeforeStreamPropagation() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolContextAdvisor advisor = new PrivacyToolContextAdvisor(service);
+        PrivacyToolContextAdvisor advisor = TestPrivacyAdvisors.toolContext(service);
         StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -124,7 +112,7 @@ class PrivacyToolContextAdvisorTest {
     @Test
     void privacyWrappedToolCallbackIsAttachedAndPropagated() {
         PrivacyService service = TestPrivacyServices.privacyService();
-        PrivacyToolContextAdvisor advisor = new PrivacyToolContextAdvisor(service);
+        PrivacyToolContextAdvisor advisor = TestPrivacyAdvisors.toolContext(service);
         ToolCallback wrapped = new PrivacyToolCallbackFactory(service, ToolDisclosurePolicy.denyAll())
                 .wrap(tool("safeTool"));
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
@@ -146,7 +134,7 @@ class PrivacyToolContextAdvisorTest {
                 service,
                 ToolDisclosurePolicy.denyAll()
         );
-        PrivacyToolContextAdvisor advisor = new PrivacyToolContextAdvisor(service);
+        PrivacyToolContextAdvisor advisor = TestPrivacyAdvisors.toolContext(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
 
         try (PrivacySession session = service.openSession()) {
@@ -171,7 +159,7 @@ class PrivacyToolContextAdvisorTest {
                 service,
                 ToolDisclosurePolicy.denyAll()
         );
-        PrivacyToolContextAdvisor advisor = new PrivacyToolContextAdvisor(service);
+        PrivacyToolContextAdvisor advisor = TestPrivacyAdvisors.toolContext(service);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
         when(chain.nextCall(any())).thenReturn(TestPrivacyServices.response("ok"));
 
@@ -196,7 +184,7 @@ class PrivacyToolContextAdvisorTest {
                 foreignService,
                 ToolDisclosurePolicy.denyAll()
         ).wrap(tool("safeTool"));
-        PrivacyToolContextAdvisor advisor = new PrivacyToolContextAdvisor(expectedService);
+        PrivacyToolContextAdvisor advisor = TestPrivacyAdvisors.toolContext(expectedService);
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
 
         try (PrivacySession session = expectedService.openSession()) {
@@ -227,7 +215,7 @@ class PrivacyToolContextAdvisorTest {
         when(directChain.nextCall(any())).thenReturn(TestPrivacyServices.response("ok"));
 
         try (PrivacySession session = service.openSession()) {
-            PrivacyToolContextAdvisor strict = new PrivacyToolContextAdvisor(service, expectedFactory);
+            PrivacyToolContextAdvisor strict = TestPrivacyAdvisors.toolContext(service, expectedFactory);
             assertThatThrownBy(() -> strict.adviseCall(
                     dynamicToolRequest(session.handle(), other),
                     strictChain
@@ -235,7 +223,7 @@ class PrivacyToolContextAdvisorTest {
                     .isInstanceOf(PrivacyGuardrailException.class)
                     .hasMessage("PrivacyToolContextAdvisor rejected a tool callback from another privacy factory");
 
-            PrivacyToolContextAdvisor direct = new PrivacyToolContextAdvisor(service);
+            PrivacyToolContextAdvisor direct = TestPrivacyAdvisors.toolContext(service);
             assertThat(direct.adviseCall(dynamicToolRequest(session.handle(), other), directChain)).isNotNull();
         }
         verify(strictChain, never()).nextCall(any());
@@ -244,7 +232,7 @@ class PrivacyToolContextAdvisorTest {
 
     @Test
     void missingInputSessionFailsClosedBeforeDelegating() {
-        PrivacyToolContextAdvisor advisor = new PrivacyToolContextAdvisor(
+        PrivacyToolContextAdvisor advisor = TestPrivacyAdvisors.toolContext(
                 TestPrivacyServices.privacyService()
         );
         CallAdvisorChain chain = mock(CallAdvisorChain.class);

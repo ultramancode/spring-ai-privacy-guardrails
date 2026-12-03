@@ -50,19 +50,6 @@ public final class PrivacyToolContextAdvisor implements CallAdvisor, StreamAdvis
     private final PrivacyToolCallbackFactory.Provenance expectedFactoryProvenance;
     private final int order;
 
-    /** Accepts wrappers from any factory that uses the same service, at {@link #DEFAULT_ORDER}. */
-    PrivacyToolContextAdvisor(PrivacyService privacyService) {
-        this(privacyService, null, DEFAULT_ORDER);
-    }
-
-    /** Accepts only wrappers created by the supplied factory, at {@link #DEFAULT_ORDER}. */
-    PrivacyToolContextAdvisor(
-            PrivacyService privacyService,
-            PrivacyToolCallbackFactory expectedFactory
-    ) {
-        this(privacyService, expectedFactory, DEFAULT_ORDER);
-    }
-
     /**
      * Accepts only wrappers created by the supplied factory, at the supplied order.
      * A {@code null} factory accepts wrappers from any factory that uses the same service.

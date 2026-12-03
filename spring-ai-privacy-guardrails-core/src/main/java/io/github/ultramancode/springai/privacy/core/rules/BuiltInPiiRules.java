@@ -20,18 +20,18 @@ public final class BuiltInPiiRules {
     /** Creates the built-in rules. */
     public static List<PiiRule> rules() {
         return List.of(
-            new CreditCardPiiRule(),
-            new EmailPiiRule(),
-            new IbanPiiRule(),
-            new KoreanMobilePhonePiiRule(),
-            new KoreanRrnPiiRule(),
-            new KoreanFrnPiiRule(),
-            new KoreanBrnPiiRule(),
-            new KoreanDriverLicensePiiRule(),
-            new UsPhonePiiRule(),
-            new UsSsnPiiRule(),
-            new UsItinPiiRule(),
-            new UsMbiPiiRule()
+            CreditCardPiiRule.create(),
+            EmailPiiRule.create(),
+            IbanPiiRule.create(),
+            KoreanMobilePhonePiiRule.create(),
+            KoreanRrnPiiRule.create(),
+            KoreanFrnPiiRule.create(),
+            KoreanBrnPiiRule.create(),
+            KoreanDriverLicensePiiRule.create(),
+            UsPhonePiiRule.create(),
+            UsSsnPiiRule.create(),
+            UsItinPiiRule.create(),
+            UsMbiPiiRule.create()
         );
     }
 

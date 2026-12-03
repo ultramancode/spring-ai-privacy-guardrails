@@ -1,6 +1,7 @@
 package io.github.ultramancode.springai.privacy.core.rules;
 
 import io.github.ultramancode.springai.privacy.core.PiiAnalysisOptions;
+import io.github.ultramancode.springai.privacy.core.PiiRule;
 import io.github.ultramancode.springai.privacy.core.PiiSpan;
 import io.github.ultramancode.springai.privacy.core.PrivacyProcessingLimits;
 import org.junit.jupiter.api.Test;
@@ -10,7 +11,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class KoreanFrnPiiRuleTest {
-    private final KoreanFrnPiiRule rule = new KoreanFrnPiiRule();
+    private final PiiRule rule = KoreanFrnPiiRule.create();
 
     @Test
     void detectsSupportedFormsAtOriginalUtf16Positions() {

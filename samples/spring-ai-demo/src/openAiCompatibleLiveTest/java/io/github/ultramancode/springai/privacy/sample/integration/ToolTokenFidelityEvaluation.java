@@ -56,11 +56,11 @@ final class ToolTokenFidelityEvaluation {
 
     record Condition(Format format, String description) {}
 
-    record Result(String argument, boolean lookupCorrect, boolean answerCorrect) {}
+    record Result(String argument, boolean lookupCorrect, boolean answerCorrect, boolean restoredExpectedId) {}
 
     @FunctionalInterface
     interface Completion {
-        JsonNode call(List<Object> messages, String description) throws IOException, InterruptedException;
+        JsonNode call(List<Object> messages, Map<String, Object> tool) throws IOException, InterruptedException;
     }
 
     public static void main(String[] args) throws Exception {
@@ -76,7 +76,7 @@ final class ToolTokenFidelityEvaluation {
             throw new IllegalStateException("Set OPENAI_API_KEY for the evaluation process");
         }
         var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
-        run(rounds, (messages, description) -> complete(client, key, args[0], messages, description));
+        run(rounds, (messages, tool) -> complete(client, key, args[0], messages, tool));
     }
 
     static void run(int rounds, Completion completion) throws IOException, InterruptedException {
@@ -89,7 +89,7 @@ final class ToolTokenFidelityEvaluation {
         conditions.add(new Condition(Format.BRACKET_COLON, "The customer ID, CUST- followed by six digits"));
         conditions.add(new Condition(Format.ISSUED, "The customer ID, CUST- followed by six digits"));
 
-        System.out.println("round,case,format,description,argument,correctLookup,correctFinalAnswer");
+        System.out.println("round,case,format,description,argument,correctLookup,correctFinalAnswer,restoredExpectedId");
         for (int round = 1; round <= rounds; round++) {
             for (boolean paired : List.of(false, true)) {
                 try (var session = privacy.openSession()) {
@@ -111,9 +111,10 @@ final class ToolTokenFidelityEvaluation {
                         }
                         Result result = lookup(completion, privacy, handle, issued, condition, question,
                                 targetSecond ? second : first, targetSecond ? SECOND : FIRST);
-                        System.out.printf("%d,%s,%s,%s,%s,%b,%b%n", round, paired ? "two" : "one", format,
+                        System.out.printf("%d,%s,%s,%s,%s,%b,%b,%s%n", round, paired ? "two" : "one", format,
                                 COPY_DESCRIPTION.equals(condition.description()) ? "copy" : "legacy",
-                                result.argument(), result.lookupCorrect(), result.answerCorrect());
+                                result.argument(), result.lookupCorrect(), result.answerCorrect(),
+                                format == Format.RAW ? "" : Boolean.toString(result.restoredExpectedId()));
                     }
                     Collections.rotate(conditions, 1);
                 }
@@ -134,34 +135,37 @@ final class ToolTokenFidelityEvaluation {
             throws IOException, InterruptedException {
         var messages = new ArrayList<Object>();
         messages.add(Map.of("role", "user", "content", question + " Use customerLookup and reply with the plan name only."));
-        JsonNode choice = completion.call(messages, condition.description());
+        var tool = customerLookupTool(condition.description());
+        JsonNode choice = completion.call(messages, tool);
         JsonNode assistant = choice.path("message");
         JsonNode calls = assistant.path("tool_calls");
         if (!"tool_calls".equals(choice.path("finish_reason").asString("")) || calls.size() != 1) {
             return new Result("no_single_call_" + choice.path("finish_reason").asString("unknown"),
-                    false, correctPlan(choice, expectedId));
+                    false, correctPlan(choice, expectedId), false);
         }
         JsonNode call = calls.get(0);
         JsonNode function = call.path("function");
         if (!TOOL.equals(function.path("name").asString(""))) {
-            return new Result("wrong_tool", false, false);
+            return new Result("wrong_tool", false, false, false);
         }
         String argument;
         try {
             JsonNode arguments = JSON.readTree(function.path("arguments").asString(""));
             if (arguments == null || arguments.size() != 1 || !arguments.path("customerId").isString()) {
-                return new Result("invalid_arguments", false, false);
+                return new Result("invalid_arguments", false, false, false);
             }
             argument = arguments.get("customerId").asString();
         }
         catch (JacksonException ex) {
-            return new Result("invalid_arguments", false, false);
+            return new Result("invalid_arguments", false, false, false);
         }
         // Translate only an exact candidate back to its registered token before asking core to restore it.
         String canonical = issued.get(argument);
         String id = argument;
+        boolean restoredExpectedId = false;
         if (condition.format() != Format.RAW && canonical != null) {
             id = privacy.detokenize(handle, canonical, DISCLOSED_TYPES);
+            restoredExpectedId = expectedId.equals(id);
         }
         String plan = PLANS.get(id);
         String copy = classifyArgument(issued, expected, argument);
@@ -173,8 +177,8 @@ final class ToolTokenFidelityEvaluation {
         messages.add(assistantTurn);
         messages.add(Map.of("role", "tool", "tool_call_id", call.path("id").asString(),
                 "content", plan == null ? "No customer has this ID" : plan));
-        JsonNode answer = completion.call(messages, condition.description());
-        return new Result(copy, expectedId.equals(id), correctPlan(answer, expectedId));
+        JsonNode answer = completion.call(messages, tool);
+        return new Result(copy, expectedId.equals(id), correctPlan(answer, expectedId), restoredExpectedId);
     }
 
     private static boolean correctPlan(JsonNode choice, String expectedId) {
@@ -198,16 +202,21 @@ final class ToolTokenFidelityEvaluation {
         return nonce.equals(argument) ? "nonce_only" : "altered";
     }
 
-    private static JsonNode complete(HttpClient client, String key, String model, List<Object> messages,
-            String description) throws IOException, InterruptedException {
-        var parameters = Map.of("type", "object", "required", List.of("customerId"), "properties",
-                Map.of("customerId", Map.of("type", "string", "description", description)));
+    private static Map<String, Object> customerLookupTool(String description) {
+        var parameters = Map.of("type", "object", "required", List.of("customerId"),
+                "properties", Map.of("customerId", Map.of("type", "string", "description", description)),
+                "additionalProperties", false);
         var function = Map.of("name", TOOL, "description", "Finds a customer by customer ID", "parameters", parameters);
+        return Map.of("type", "function", "function", function);
+    }
+
+    private static JsonNode complete(HttpClient client, String key, String model, List<Object> messages,
+            Map<String, Object> tool) throws IOException, InterruptedException {
         var payload = new LinkedHashMap<String, Object>();
         payload.put("model", model);
         payload.put("messages", messages);
         payload.put("max_completion_tokens", 1024);
-        payload.put("tools", List.of(Map.of("type", "function", "function", function)));
+        payload.put("tools", List.of(tool));
         String reasoningEffort = System.getenv("TOKEN_FIDELITY_REASONING_EFFORT");
         if (reasoningEffort != null && !reasoningEffort.isBlank()) {
             payload.put("reasoning_effort", reasoningEffort);

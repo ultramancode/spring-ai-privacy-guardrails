@@ -52,9 +52,13 @@ for both the legacy and issued formats. Two-customer questions alternate the tar
 
 Each CSV row reports how the model copied the argument, whether the tool found
 the requested customer, and whether the final reply matched that customer's plan.
-For experimental formats, an exact argument maps back to its registered token
-before core restores the ID. The runner prints the model version returned by
-the API and token usage to standard error.
+The `restoredExpectedId` column records whether the privacy core restored
+the requested customer's ID from a registered token. It is empty for the raw
+ID control. In a protected trial, returning the raw ID directly can succeed
+at lookup while scoring `false` for restoration. For experimental formats,
+an exact argument maps back to its registered token before restoration.
+The runner prints the model version returned by the API and token usage to
+standard error.
 
 In a Korean and English evaluation on December 4, 2026, six OpenAI models
 copied the issued format into the intended tool argument in 70 of 72 cases.

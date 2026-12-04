@@ -43,12 +43,20 @@ tasks.register('liveModelConfigurationTest', Test) {
     testClassesDirs = sourceSets.openAiCompatibleLiveTest.output.classesDirs
     classpath = sourceSets.openAiCompatibleLiveTest.runtimeClasspath
     include '**/LiveModelTestConfigurationTest.class'
+    include '**/ToolTokenFidelityEvaluationTest.class'
     useJUnitPlatform()
     shouldRunAfter tasks.named('test')
 }
 
 tasks.named('check') {
     dependsOn tasks.named('liveModelConfigurationTest')
+}
+
+tasks.register('evaluateToolTokenFidelity', JavaExec) {
+    group = 'verification'
+    description = 'Compares customer ID formats on OpenAI. Set OPENAI_API_KEY and pass --args="MODEL ROUNDS".'
+    classpath = sourceSets.openAiCompatibleLiveTest.runtimeClasspath
+    mainClass = 'io.github.ultramancode.springai.privacy.sample.integration.ToolTokenFidelityEvaluation'
 }
 
 tasks.register('openAiCompatibleLiveTest', Test) {

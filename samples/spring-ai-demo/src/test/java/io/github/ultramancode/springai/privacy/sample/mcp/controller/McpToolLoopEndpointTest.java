@@ -32,14 +32,14 @@ class McpToolLoopEndpointTest {
         assertMcpToolLoopEvidence(
                 "en",
                 "Local model received protected MCP result: ",
-                "CRM result: Employee ID is [PII_EMPLOYEE_ID_"
+                "CRM result: Employee ID is pii_EMPLOYEE_ID_"
         );
         assertThat(this.privacyService.activeSessionCount()).isZero();
 
         assertMcpToolLoopEvidence(
                 "ko",
                 "로컬 모델이 보호된 MCP 결과를 수신했습니다: ",
-                "CRM 결과: 직원번호는 [PII_EMPLOYEE_ID_"
+                "CRM 결과: 직원번호는 pii_EMPLOYEE_ID_"
         );
         assertThat(this.privacyService.activeSessionCount()).isZero();
     }
@@ -54,10 +54,10 @@ class McpToolLoopEndpointTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.modelCalls").value(2))
                 .andExpect(jsonPath("$.protectedModelInput").value(Matchers.containsString(
-                        "[PII_EMPLOYEE_ID_"
+                        "pii_EMPLOYEE_ID_"
                 )))
                 .andExpect(jsonPath("$.tokenizedToolArguments").value(Matchers.containsString(
-                        "[PII_CUSTOMER_ID_"
+                        "pii_CUSTOMER_ID_"
                 )))
                 .andExpect(jsonPath("$.allowedOriginalEntityTypes[0]").value("CUSTOMER_ID"))
                 .andExpect(jsonPath("$.toolReceivedOnlyAllowedOriginals").value(true))
@@ -76,7 +76,7 @@ class McpToolLoopEndpointTest {
                 .andExpect(jsonPath("$.boundaryEvidence.rawToolResultValuesAtModel.total").value(4))
                 .andExpect(jsonPath("$.boundaryEvidence.rawToolResultValuesAtModel.passed").value(true))
                 .andExpect(jsonPath("$.finalResponse").value(Matchers.containsString(
-                        "[PII_EMPLOYEE_ID_"
+                        "pii_EMPLOYEE_ID_"
                 )))
                 .andExpect(jsonPath("$.finalResponse").value(Matchers.containsString(
                         protectedCrmResult

@@ -578,6 +578,15 @@ These replacement strings do not directly reveal the original values. If a tool
 needs original values, specify the entity types it may receive in
 `ToolDisclosurePolicy`.
 
+Describe tool arguments so the model copies identifiers exactly as received,
+including any privacy token. For example, an email parameter can say
+“Pass the email value exactly as received, including any privacy token.”
+Restoration requires the complete token issued in the active session.
+The current form is `pii_EMAIL_ADDRESS_1_rAbCdEfGhIjKlMnOp_end`.
+`OpaquePiiTokenFormat` also recognizes the legacy bracketed syntax when
+checking recorded text. Consumers that match token text can use
+`patternForEntityType(...)` to recognize both forms.
+
 ```java
 ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.allowEntityTypesByToolName(
         Map.of("sendEmail", List.of("EMAIL_ADDRESS")));

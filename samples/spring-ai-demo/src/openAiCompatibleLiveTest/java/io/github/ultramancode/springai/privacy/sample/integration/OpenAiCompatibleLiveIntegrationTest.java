@@ -212,7 +212,7 @@ class OpenAiCompatibleLiveIntegrationTest {
             assertThat(response)
                     .isNotBlank()
                     .doesNotContain(EMPLOYEE_ID, EMAIL)
-                    .contains("[PII_EMPLOYEE_ID_", "[PII_EMAIL_ADDRESS_");
+                    .contains("pii_EMPLOYEE_ID_", "pii_EMAIL_ADDRESS_");
             assertThatPrivacy(privacyTestProbe)
                 .hasModelRequestCount(1)
                 .hasToolCallCount(1)

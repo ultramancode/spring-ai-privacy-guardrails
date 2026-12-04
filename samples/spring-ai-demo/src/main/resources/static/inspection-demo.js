@@ -50,13 +50,15 @@ const privacyInspectionDemo = (() => {
   }
 
   function renderHighlightedText(value) {
-    const pattern = /(\[PII_([A-Z_]+)_([1-9]\d*):[A-Za-z0-9_-]{16}\])|([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+    const pattern = /pii_([A-Z0-9]+(?:_[A-Z0-9]+)*)_([1-9]\d*)_r[A-Za-z0-9_-]{16}_end|\[PII_([A-Z0-9]+(?:_[A-Z0-9]+)*)_([1-9]\d*):[A-Za-z0-9_-]{16}\]|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
     let html = "";
     let position = 0;
     for (const match of value.matchAll(pattern)) {
       html += escapeHtml(value.slice(position, match.index));
-      if (match[1]) {
-        html += '<code class="token" title="' + escapeHtml(match[0]) + '">[PII_' + match[2] + '_…_' + match[3] + ']</code>';
+      if (match[1] || match[3]) {
+        const type = match[1] ?? match[3];
+        const index = match[2] ?? match[4];
+        html += '<code class="token" title="' + escapeHtml(match[0]) + '">[PII_' + type + '_…_' + index + ']</code>';
       } else {
         html += '<span class="email">' + escapeHtml(match[0]) + '</span>';
       }

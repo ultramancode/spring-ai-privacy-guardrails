@@ -137,7 +137,7 @@ Expected shape:
 
 ```json
 {
-  "protectedPrompt": "Employee ID is [PII_EMPLOYEE_ID_1:<opaque>], email is [PII_EMAIL_ADDRESS_1:<opaque>], phone is [PII_PHONE_NUMBER_1:<opaque>], and customer ID is [PII_CUSTOMER_ID_1:<opaque>].",
+  "protectedPrompt": "Employee ID is pii_EMPLOYEE_ID_1_r<opaque>_end, email is pii_EMAIL_ADDRESS_1_r<opaque>_end, phone is pii_PHONE_NUMBER_1_r<opaque>_end, and customer ID is pii_CUSTOMER_ID_1_r<opaque>_end.",
   "detectedSpans": [
     {"type":"EMPLOYEE_ID","start":15,"end":23,"providers":["RULES"],"reason":"SINGLE_EVIDENCE"},
     {"type":"EMAIL_ADDRESS","start":34,"end":50,"providers":["RULES"],"reason":"SINGLE_EVIDENCE"},

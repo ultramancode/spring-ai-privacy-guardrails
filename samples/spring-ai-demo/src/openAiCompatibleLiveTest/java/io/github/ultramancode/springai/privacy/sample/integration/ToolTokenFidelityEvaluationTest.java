@@ -37,7 +37,7 @@ class ToolTokenFidelityEvaluationTest {
             return call(single.group(1));
         });
         assertThat(output.getOut().lines().filter(line -> line.matches("[12],.*")).toList())
-                .hasSize(24).allMatch(line -> line.endsWith(",exact,true,true"));
+                .hasSize(32).allMatch(line -> line.endsWith(",exact,true,true"));
     }
 
     @Test

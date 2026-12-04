@@ -43,16 +43,32 @@ To compare how a model passes a protected customer ID to a lookup tool, set
 ```
 
 Replace `MODEL` with an OpenAI Chat Completions model that supports tools.
-One round runs 12 synthetic lookups and sends up to 24 API requests. Each
+If the model requires an explicit reasoning effort for tools, set
+`TOKEN_FIDELITY_REASONING_EFFORT` to a supported value.
+One round runs 16 synthetic lookups and sends up to 32 API requests. Each
 question uses the same nonce across all token formats. The trials compare
 brackets and separators, a raw synthetic ID, and an alternate tool description
-for the current format. Two-customer questions alternate the target each round.
+for both the legacy and issued formats. Two-customer questions alternate the target each round.
 
 Each CSV row reports how the model copied the argument, whether the tool found
 the requested customer, and whether the final reply matched that customer's plan.
 For experimental formats, an exact argument maps back to its registered token
 before core restores the ID. The runner prints the model version returned by
 the API and token usage to standard error.
+
+In a Korean and English evaluation on December 4, 2026, six OpenAI models
+copied the issued format into the intended tool argument in 70 of 72 cases.
+The legacy bracketed format succeeded in 38 of the same 72 cases. Three
+entity types and one to three references per question were represented.
+
+In separate support logs with up to 192 records and 56,121–72,249 input tokens,
+the requested customer ID reached the lookup in 34 of 36 trials with the issued
+format, 18 of 36 with the legacy format, and 35 of 36 with a synthetic raw ID.
+At 96,355–108,201 input tokens on three models, the counts were 8 of 9, 2 of 9
+and 9 of 9 respectively. These counts measure tool arguments and restoration.
+A correct lookup can still be followed by an incorrect or differently worded
+answer. Long-context trials ran the privacy core and the lookup directly.
+When content inspection is enabled, its separate character limit also applies.
 
 ## Boundary Tests
 

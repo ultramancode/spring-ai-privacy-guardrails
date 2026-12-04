@@ -1,5 +1,5 @@
 const element = id => document.getElementById(id);
-const opaqueTokenEvidencePattern = /(\[)(PII_(?:EMPLOYEE_ID|EMAIL_ADDRESS|PHONE_NUMBER|CUSTOMER_ID))(_[1-9]\d*:[A-Za-z0-9_-]{16})(\])/g;
+const opaqueTokenEvidencePattern = /(pii_(?:EMPLOYEE_ID|EMAIL_ADDRESS|PHONE_NUMBER|CUSTOMER_ID))(_[1-9]\d*_r[A-Za-z0-9_-]{16}_end)|\[(PII_(?:EMPLOYEE_ID|EMAIL_ADDRESS|PHONE_NUMBER|CUSTOMER_ID))(_[1-9]\d*:[A-Za-z0-9_-]{16})\]/g;
 
 const scenarios = Object.freeze({
   "local-tool": {
@@ -305,11 +305,13 @@ function renderTokenEvidence(id, value, prettyJson = false) {
     token.className = "opaque-token";
     const entity = document.createElement("span");
     entity.className = "token-entity";
-    entity.textContent = match[2];
+    entity.textContent = match[1] ?? match[3];
     const detail = document.createElement("span");
     detail.className = "token-detail";
-    detail.textContent = match[3];
-    token.append(match[1], entity, detail, match[4]);
+    detail.textContent = match[2] ?? match[4];
+    if (match[3]) token.append("[");
+    token.append(entity, detail);
+    if (match[3]) token.append("]");
     nodes.push(token);
     offset = match.index + match[0].length;
   }

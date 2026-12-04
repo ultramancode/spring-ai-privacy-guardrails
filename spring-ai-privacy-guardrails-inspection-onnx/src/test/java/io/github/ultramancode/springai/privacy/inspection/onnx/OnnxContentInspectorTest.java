@@ -70,6 +70,20 @@ class OnnxContentInspectorTest {
     }
 
     @Test
+    void classifiesTextAroundOpaqueAndSimplifiedTokensAcrossWindows() {
+        try (OnnxContentInspector inspector = inspector()) {
+            for (String token : List.of("[PII_CUSTOMER_ID_1:a7Kp2xQ9mR4vT8zB]",
+                    "pii_CUSTOMER_ID_1_ra7Kp2xQ9mR4vT8zB_end", "[CUSTOMER_ID_1]")) {
+                String notes = ("The order for " + token + " was delivered. ").repeat(20);
+                InspectionResult result = inspector.inspect(request(notes, notes + INSULT.repeat(20)));
+                assertThat(result.status()).isEqualTo(InspectionResult.Status.COMPLETED);
+                assertThat(result.completedSegmentIds()).containsExactlyInAnyOrder("s0", "s1");
+                assertThat(result.findings()).extracting(InspectionFinding::segmentId).containsExactly("s1");
+            }
+        }
+    }
+
+    @Test
     void overlappingWindowsKeepTheMaximumScoreForEachSegment() {
         // Python reference scores from public-model-reference.json.
         double expectedLongTextScore = 0.9717001495402859;

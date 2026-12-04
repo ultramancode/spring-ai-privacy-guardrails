@@ -17,12 +17,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 final class TestPrivacyServices {
 
-    private static final Pattern BRACKETED_TEXT = Pattern.compile("\\[[^\\[\\]]*]");
+    private static final Pattern PERSON_TOKEN = OpaquePiiTokenFormat.patternForEntityType("PERSON");
+    private static final Pattern EMAIL_TOKEN = OpaquePiiTokenFormat.patternForEntityType("EMAIL_ADDRESS");
 
     private TestPrivacyServices() {
     }
@@ -31,8 +31,7 @@ final class TestPrivacyServices {
         if (text == null) {
             return false;
         }
-        String textOutsideTokens = BRACKETED_TEXT.matcher(text).replaceAll(match ->
-                OpaquePiiTokenFormat.isCanonicalToken(match.group()) ? " " : Matcher.quoteReplacement(match.group()));
+        String textOutsideTokens = EMAIL_TOKEN.matcher(PERSON_TOKEN.matcher(text).replaceAll(" ")).replaceAll(" ");
         return textOutsideTokens.contains("Alice") || textOutsideTokens.contains("Bob");
     }
 

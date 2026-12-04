@@ -174,10 +174,10 @@ test("renders the allowed response as JSON", async () => {
 test("preserves full opaque token values in rendered responses", async () => {
   const nonce = "_-0123456789aBcD";
   const payload = {
-    employeeId: `[PII_EMPLOYEE_ID_1:${nonce}]`,
+    employeeId: `pii_EMPLOYEE_ID_1_r${nonce}_end`,
     email: `[PII_EMAIL_ADDRESS_12:${nonce}]`,
     phone: `[PII_PHONE_NUMBER_3:${nonce}]`,
-    customerId: `[PII_CUSTOMER_ID_1:${nonce}]`
+    customerId: `pii_CUSTOMER_ID_1_r${nonce}_end`
   };
   const view = await createDemoView();
   view.render({...allowedSupport, finalResponse: JSON.stringify(payload)});
@@ -344,13 +344,14 @@ test("escapes backend text and only shortens valid opaque tokens", () => {
   const {view, html} = createInspectionView();
   const response = allowedInspectionResponse();
   response.outputCase.rawModelResponse = '<img src=x onerror="alert(1)">';
-  response.outputCase.finalResponse = "[PII_EMAIL_ADDRESS_1] " + inspectionToken;
+  response.outputCase.finalResponse = "[PII_EMAIL_ADDRESS_1] " + inspectionToken + " pii_PERSON_2_rAbCdEfGhIjKlMnOp_end";
   view.display(response);
   assert.doesNotMatch(html(), /<img/);
   assert.match(html(), /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
   assert.match(html(), /\[PII_EMAIL_ADDRESS_1\]/);
   assert.match(html(), /\[PII_EMAIL_ADDRESS_…_1\]/);
   assert.match(html(), /title="\[PII_EMAIL_ADDRESS_1:AbCdEfGhIjKlMnOp\]"/);
+  assert.match(html(), /title="pii_PERSON_2_rAbCdEfGhIjKlMnOp_end"/);
 });
 
 test("shows a blocked model call only for an observed input block", () => {

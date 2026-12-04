@@ -3,7 +3,7 @@
 [English](README.md) | [한국어](README.ko.md)
 
 <!-- i18n-source: samples/spring-ai-demo/README.md -->
-<!-- i18n-source-sha256: a5a0b5db4d0a8475e980617433104da7b54f7e1d358d9b27f43fe2f45107147b -->
+<!-- i18n-source-sha256: 9f3f455793d65e373bce9f67c9b332f632a2709a89d400b34ccacd9c13a42c50 -->
 
 이 실행 가능한 샘플은 모델에 전달하기 전에 개인정보를 보호하고, 도구에는 허용된
 원문만 전달하는 과정을 보여줍니다. 기본 구성은 고정된 예제와 정해진 응답을 반환하는 로컬 `ChatModel`을 사용하므로
@@ -135,7 +135,7 @@ curl "http://127.0.0.1:8080/demo/protect" \
 
 ```json
 {
-  "protectedPrompt": "직원번호는 [PII_EMPLOYEE_ID_1:<opaque>]이고, 이메일은 [PII_EMAIL_ADDRESS_1:<opaque>], 전화번호는 [PII_PHONE_NUMBER_1:<opaque>], 고객번호는 [PII_CUSTOMER_ID_1:<opaque>]입니다.",
+  "protectedPrompt": "직원번호는 pii_EMPLOYEE_ID_1_r<opaque>_end이고, 이메일은 pii_EMAIL_ADDRESS_1_r<opaque>_end, 전화번호는 pii_PHONE_NUMBER_1_r<opaque>_end, 고객번호는 pii_CUSTOMER_ID_1_r<opaque>_end입니다.",
   "detectedSpans": [
     {"type":"EMPLOYEE_ID","start":6,"end":14,"providers":["RULES"],"reason":"SINGLE_EVIDENCE"},
     {"type":"EMAIL_ADDRESS","start":23,"end":39,"providers":["RULES"],"reason":"SINGLE_EVIDENCE"},

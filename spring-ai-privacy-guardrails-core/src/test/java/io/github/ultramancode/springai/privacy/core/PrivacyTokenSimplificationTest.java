@@ -43,8 +43,8 @@ class PrivacyTokenSimplificationTest {
             List<PiiSpan> piiSpans = List.of(new PiiSpan("PERSON", 0, 5, 1.0));
             String currentPrivacySessionToken = privacyService.tokenize(currentPrivacySession.handle(), "Alice", piiSpans);
             String otherPrivacySessionToken = privacyService.tokenize(otherPrivacySession.handle(), "Alice", piiSpans);
-            String unissuedToken = currentPrivacySessionToken.replace("_1:", "_2:");
-            String tokenWithUnissuedEntityType = currentPrivacySessionToken.replace("PII_PERSON_", "PII_EMAIL_ADDRESS_");
+            String unissuedToken = currentPrivacySessionToken.replace("_1_r", "_2_r");
+            String tokenWithUnissuedEntityType = currentPrivacySessionToken.replace("pii_PERSON_", "pii_EMAIL_ADDRESS_");
             String textToSimplify = otherPrivacySessionToken + " " + unissuedToken + " " + tokenWithUnissuedEntityType + " " + currentPrivacySessionToken;
 
             assertThat(privacyService.simplifyTokens(currentPrivacySession.handle(), textToSimplify))
@@ -54,7 +54,7 @@ class PrivacyTokenSimplificationTest {
 
     @Test
     void requiresAnActiveSessionAndLimitsTheSimplifiedOutput() {
-        String expectedSimplifiedText = "The lead developer is [PERSON_1].";
+        String expectedSimplifiedText = "The lead developer for this project is [PERSON_1].";
         int outputCharacterLimit = expectedSimplifiedText.length();
         PrivacyService privacyServiceWithLimits = new PrivacyService(List.of(),
                 PiiAnalysisOptions.defaults(), PrivacyProcessingLimits.builder()
@@ -64,7 +64,7 @@ class PrivacyTokenSimplificationTest {
         try (PrivacySession privacySession = privacyServiceWithLimits.openSession()) {
             privacyContextHandle = privacySession.handle();
             opaqueToken = privacyServiceWithLimits.tokenize(privacyContextHandle, "Alice", List.of(new PiiSpan("PERSON", 0, 5, 1.0)));
-            String tokenizedText = "The lead developer is " + opaqueToken + ".";
+            String tokenizedText = "The lead developer for this project is " + opaqueToken + ".";
             String actualSimplifiedText = privacyServiceWithLimits.simplifyTokens(privacyContextHandle, tokenizedText);
             assertThat(actualSimplifiedText).isEqualTo(expectedSimplifiedText);
             for (String oversizedText : List.of(tokenizedText + "x", "x".repeat(outputCharacterLimit + 1))) {

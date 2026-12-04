@@ -11,29 +11,33 @@ public final class OpaquePiiTokenFormat {
     private static final Base64.Encoder NONCE_ENCODER = Base64.getUrlEncoder().withoutPadding();
     private static final int NONCE_BYTE_COUNT = 12;
     private static final int NONCE_CHARACTER_COUNT = 16;
+    private static final String PREFIX = "pii_";
+    private static final String NONCE_MARKER = "_r";
+    private static final String END = "_end";
     private static final String NONCE_REGEX = "[A-Za-z0-9_-]{" + NONCE_CHARACTER_COUNT + "}";
     private static final String INDEX_REGEX = "[1-9]\\d*";
-    // Bound the entity type length before the index and colon.
-    private static final Pattern CANONICAL_TOKEN_PATTERN = Pattern.compile(
-            "\\[PII_(?=[A-Z0-9_]{1," + EntityTypeRegistry.MAX_ENTITY_TYPE_LENGTH
-                    + "}_" + INDEX_REGEX + ":)"
-                    + EntityTypeRegistry.ENTITY_TYPE_REGEX
-                    + "_" + INDEX_REGEX + ":" + NONCE_REGEX + "]"
-    );
+    private static final String BOUNDED_TYPE = "(?=[A-Z0-9_]{1," + EntityTypeRegistry.MAX_ENTITY_TYPE_LENGTH
+            + "}_" + INDEX_REGEX + "(?:" + NONCE_MARKER + "|:))" + EntityTypeRegistry.ENTITY_TYPE_REGEX;
+    private static final Pattern CANONICAL_TOKEN_PATTERN = tokenPattern(BOUNDED_TYPE);
 
     private OpaquePiiTokenFormat() {
     }
 
     /**
-     * Returns a pattern that finds canonical opaque tokens for one entity type in arbitrary text.
+     * Returns a pattern that finds current and legacy bracketed tokens for one entity type in arbitrary text.
      *
      * @param entityType entity type whose tokens should be matched
      * @return a compiled pattern restricted to canonical tokens of that entity type
      */
     public static Pattern patternForEntityType(String entityType) {
         String canonicalType = EntityTypeRegistry.requireValidEntityType(entityType);
-        return Pattern.compile("\\[PII_" + Pattern.quote(canonicalType)
-                + "_" + INDEX_REGEX + ":" + NONCE_REGEX + "]");
+        return tokenPattern(Pattern.quote(canonicalType));
+    }
+
+    private static Pattern tokenPattern(String entityTypePattern) {
+        String label = entityTypePattern + "_" + INDEX_REGEX;
+        return Pattern.compile("(?:" + PREFIX + label + NONCE_MARKER + NONCE_REGEX + END
+                + "|\\[PII_" + label + ":" + NONCE_REGEX + "\\])");
     }
 
     /**
@@ -53,19 +57,21 @@ public final class OpaquePiiTokenFormat {
     static int minimumGeneratedTokenLength(String entityType) {
         String canonicalType = EntityTypeRegistry.requireValidEntityType(entityType);
         // The shortest generated token has a one-digit index.
-        return "[PII_".length()
-                + canonicalType.length()
-                + "_1:".length()
-                + NONCE_CHARACTER_COUNT
-                + "]".length();
+        return PREFIX.length() + canonicalType.length() + "_1".length()
+                + NONCE_MARKER.length() + NONCE_CHARACTER_COUNT + END.length();
     }
 
     static String format(String entityType, String nonce, int index) {
         if (index <= 0) {
             throw new IllegalArgumentException("index must be positive");
         }
-        return "[PII_" + EntityTypeRegistry.requireValidEntityType(entityType)
-                + "_" + index + ":" + nonce + "]";
+        return PREFIX + EntityTypeRegistry.requireValidEntityType(entityType)
+                + "_" + index + NONCE_MARKER + nonce + END;
+    }
+
+    static String displayToken(String issuedToken) {
+        int labelEnd = issuedToken.length() - END.length() - NONCE_CHARACTER_COUNT - NONCE_MARKER.length();
+        return "[" + issuedToken.substring(PREFIX.length(), labelEnd) + "]";
     }
 
     static String randomNonce() {

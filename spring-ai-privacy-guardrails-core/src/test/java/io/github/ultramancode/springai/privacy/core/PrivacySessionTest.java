@@ -71,12 +71,12 @@ class PrivacySessionTest {
             String bobToken = service.tokenize(handle, "Bob");
             String emailToken = service.tokenize(handle, "alice@example.com",
                     List.of(new PiiSpan("EMAIL_ADDRESS", 0, 17, 0.95)));
-            // Take the nonce after ':' and before the closing ']'.
-            String sessionNonce = aliceToken.substring(aliceToken.indexOf(':') + 1, aliceToken.length() - 1);
+            // Compare the nonce shared by the three issued tokens.
+            String sessionNonce = aliceToken.substring("pii_PERSON_1_r".length(), aliceToken.length() - "_end".length());
 
-            assertThat(aliceToken).isEqualTo("[PII_PERSON_1:" + sessionNonce + "]");
-            assertThat(bobToken).isEqualTo("[PII_PERSON_2:" + sessionNonce + "]");
-            assertThat(emailToken).isEqualTo("[PII_EMAIL_ADDRESS_1:" + sessionNonce + "]");
+            assertThat(aliceToken).isEqualTo("pii_PERSON_1_r" + sessionNonce + "_end");
+            assertThat(bobToken).isEqualTo("pii_PERSON_2_r" + sessionNonce + "_end");
+            assertThat(emailToken).isEqualTo("pii_EMAIL_ADDRESS_1_r" + sessionNonce + "_end");
             assertThat(service.detokenize(handle, aliceToken + " " + bobToken + " " + emailToken))
                     .isEqualTo("Alice Bob alice@example.com");
         }
@@ -88,12 +88,15 @@ class PrivacySessionTest {
 
         try (PrivacySession session = service.openSession()) {
             String token = service.tokenize(session.handle(), "Alice");
-            int nonceStart = token.indexOf(':') + 1;
+            int nonceStart = "pii_PERSON_1_r".length();
             char changed = token.charAt(nonceStart) == 'A' ? 'B' : 'A';
             String tokenWithChangedNonce = token.substring(0, nonceStart) + changed + token.substring(nonceStart + 1);
             for (String unissued : List.of(
                     "[PII_PERSON_1]",
-                    token.replace("PERSON_1:", "PERSON_2:"),
+                    token.substring(nonceStart, token.length() - "_end".length()),
+                    token.substring(0, token.length() - "_end".length()),
+                    "[PII_PERSON_1:" + token.substring(nonceStart, token.length() - "_end".length()) + "]",
+                    token.replace("PERSON_1_r", "PERSON_2_r"),
                     token.replace("PERSON", "EMAIL_ADDRESS"),
                     tokenWithChangedNonce
             )) {

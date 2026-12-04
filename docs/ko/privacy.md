@@ -8,7 +8,7 @@ description: >-
 [English](../privacy.md) | **한국어**
 
 <!-- i18n-source: docs/privacy.md -->
-<!-- i18n-source-sha256: 8eb8ae7f6f4aacadd12f4f8f431351c153e20437859139320eadbd29053ef0a2 -->
+<!-- i18n-source-sha256: f50984e1bdaa4180572ee3905b75a0ca199c3d04f5f57588aec33f3ad9d6f1b0 -->
 
 개인정보 보호는 탐지된 개인정보를 요청별 불투명 토큰으로 바꾸어 모델에 전달합니다.
 도구에는 정책이 허용한 원문만 공개하고, 도구 결과도 모델이나 애플리케이션에
@@ -562,6 +562,13 @@ spring:
 불투명 토큰은 원문 값을 직접 드러내지 않는 대체 문자열입니다.
 특정 도구가 원문을 받아야 한다면 `ToolDisclosurePolicy`에 해당 도구에 공개할
 엔티티 유형을 지정하세요.
+
+모델이 개인정보 토큰을 포함한 식별자를 받은 그대로 복사하도록 도구 인자를 설명하세요.
+예를 들어 이메일 인자에는 “개인정보 토큰을 포함해 받은 이메일 값을 그대로 전달하세요”라고 적을 수 있습니다.
+원문을 복원하려면 현재 세션에서 발급한 토큰 전체가 필요합니다.
+현재 형식의 예는 `pii_EMAIL_ADDRESS_1_rAbCdEfGhIjKlMnOp_end`입니다.
+기록된 텍스트를 검사하는 `OpaquePiiTokenFormat`은 이전 대괄호 형식도 인식합니다.
+토큰을 찾는 코드에는 두 형식을 모두 지원하는 `patternForEntityType(...)`를 사용할 수 있습니다.
 
 ```java
 ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.allowEntityTypesByToolName(

@@ -110,7 +110,7 @@ class DemoEndpointsTest {
                         "Local model received:"
                 )))
                 .andExpect(jsonPath("$.finalResponse").value(Matchers.containsString(
-                        "Employee ID is [PII_EMPLOYEE_ID_"
+                        "Employee ID is pii_EMPLOYEE_ID_"
                 )))
                 .andExpect(jsonPath("$.finalResponse").value(Matchers.not(
                         Matchers.containsString("직원번호는")
@@ -132,7 +132,7 @@ class DemoEndpointsTest {
                         "Customer account owner email: alice@example.com"
                 ))
                 .andExpect(jsonPath("$.modelInput").value(Matchers.containsString(
-                        "Customer account owner email: [PII_EMAIL_ADDRESS_"
+                        "Customer account owner email: pii_EMAIL_ADDRESS_"
                 )))
                 .andExpect(jsonPath("$.modelInput").value(Matchers.containsString(
                         "Which email owns the customer account?"
@@ -156,7 +156,7 @@ class DemoEndpointsTest {
                         "고객 계정 소유자의 이메일은 무엇인가요?"
                 )))
                 .andExpect(jsonPath("$.modelInput").value(Matchers.containsString(
-                        "고객 계정 소유자 이메일: [PII_EMAIL_ADDRESS_"
+                        "고객 계정 소유자 이메일: pii_EMAIL_ADDRESS_"
                 )))
                 .andExpect(jsonPath("$.modelInput").value(Matchers.containsString(
                         "사전 지식이 아니라 주어진 컨텍스트와 대화 이력을 사용해 답하세요."
@@ -182,16 +182,16 @@ class DemoEndpointsTest {
                                 """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.protectedPrompt").value(Matchers.containsString(
-                "[PII_EMAIL_ADDRESS_"
+                "pii_EMAIL_ADDRESS_"
             )))
             .andExpect(jsonPath("$.protectedPrompt").value(Matchers.containsString(
-                "[PII_PHONE_NUMBER_"
+                "pii_PHONE_NUMBER_"
             )))
             .andExpect(jsonPath("$.protectedPrompt").value(Matchers.containsString(
-                "[PII_CUSTOMER_ID_"
+                "pii_CUSTOMER_ID_"
             )))
             .andExpect(jsonPath("$.protectedPrompt").value(Matchers.containsString(
-                "[PII_EMPLOYEE_ID_"
+                "pii_EMPLOYEE_ID_"
             )))
             .andExpect(jsonPath("$.protectedPrompt").value(Matchers.not(
                 Matchers.containsString("alice@example.com")
@@ -222,22 +222,22 @@ class DemoEndpointsTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.modelCalls").value(2))
                 .andExpect(jsonPath("$.protectedModelInput").value(Matchers.containsString(
-                        "Employee ID is [PII_EMPLOYEE_ID_"
+                        "Employee ID is pii_EMPLOYEE_ID_"
                 )))
                 .andExpect(jsonPath("$.protectedModelInput").value(Matchers.not(
                         Matchers.containsString("EMP-1234")
                 )))
                 .andExpect(jsonPath("$.tokenizedToolArguments").value(Matchers.containsString(
-                        "[PII_EMPLOYEE_ID_"
+                        "pii_EMPLOYEE_ID_"
                 )))
                 .andExpect(jsonPath("$.tokenizedToolArguments").value(Matchers.containsString(
-                        "[PII_EMAIL_ADDRESS_"
+                        "pii_EMAIL_ADDRESS_"
                 )))
                 .andExpect(jsonPath("$.tokenizedToolArguments").value(Matchers.containsString(
-                        "[PII_PHONE_NUMBER_"
+                        "pii_PHONE_NUMBER_"
                 )))
                 .andExpect(jsonPath("$.tokenizedToolArguments").value(Matchers.containsString(
-                        "[PII_CUSTOMER_ID_"
+                        "pii_CUSTOMER_ID_"
                 )))
                 .andExpect(jsonPath("$.tokenizedToolArguments").value(Matchers.not(
                         Matchers.containsString("EMP-1234"))))
@@ -258,7 +258,7 @@ class DemoEndpointsTest {
                 .andExpect(jsonPath("$.boundaryEvidence.rawToolResultValuesAtModel.total").value(4))
                 .andExpect(jsonPath("$.boundaryEvidence.rawToolResultValuesAtModel.passed").value(true))
                 .andExpect(jsonPath("$.finalResponse").value(Matchers.containsString(
-                        "[PII_EMPLOYEE_ID_"
+                        "pii_EMPLOYEE_ID_"
                 )))
                 .andExpect(jsonPath("$.finalResponse").value(Matchers.startsWith(
                         "Local model received protected CRM result: "
@@ -284,10 +284,10 @@ class DemoEndpointsTest {
                         .header(HttpHeaders.ACCEPT_LANGUAGE, "ko"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.protectedModelInput").value(Matchers.containsString(
-                        "직원번호는 [PII_EMPLOYEE_ID_"
+                        "직원번호는 pii_EMPLOYEE_ID_"
                 )))
                 .andExpect(jsonPath("$.protectedModelInput").value(Matchers.containsString(
-                        "]이고, 이메일은 [PII_EMAIL_ADDRESS_"
+                        "_end이고, 이메일은 pii_EMAIL_ADDRESS_"
                 )))
                 .andExpect(jsonPath("$.toolReceivedOnlyAllowedOriginals").value(true))
                 .andExpect(jsonPath("$.toolResultRetokenizedBeforeModel").value(true))
@@ -340,7 +340,7 @@ class DemoEndpointsTest {
                 .andExpect(jsonPath("$.customerSupport.toolResultRetokenizedBeforeModel")
                         .value(true))
                 .andExpect(jsonPath("$.customerSupport.finalResponse").value(Matchers.containsString(
-                        "[PII_CUSTOMER_ID_"
+                        "pii_CUSTOMER_ID_"
                 )))
                 .andExpect(jsonPath("$.activeSessionsAfterCall").value(0))
                 .andExpect(content().string(Matchers.not(Matchers.containsString("EMP-1234"))))

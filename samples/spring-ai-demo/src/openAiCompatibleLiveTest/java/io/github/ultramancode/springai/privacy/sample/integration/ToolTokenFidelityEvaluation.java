@@ -19,6 +19,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -36,15 +37,19 @@ final class ToolTokenFidelityEvaluation {
     private static final String COPY_DESCRIPTION = "The customer ID exactly as received, including any privacy token";
 
     enum Format {
-        RAW, BRACKET_COLON, BARE_COLON, BRACKET_UNDERSCORE, BARE_UNDERSCORE;
+        RAW, BRACKET_COLON, BARE_COLON, BRACKET_UNDERSCORE, BARE_UNDERSCORE, ISSUED;
 
         String render(String canonical, String raw) {
+            int marker = canonical.indexOf("_r");
+            String label = "PII_" + canonical.substring("pii_".length(), marker);
+            String nonce = canonical.substring(marker + 2, canonical.length() - "_end".length());
             return switch (this) {
                 case RAW -> raw;
-                case BRACKET_COLON -> canonical;
-                case BARE_COLON -> canonical.substring(1, canonical.length() - 1);
-                case BRACKET_UNDERSCORE -> canonical.replace(':', '_');
-                case BARE_UNDERSCORE -> canonical.substring(1, canonical.length() - 1).replace(':', '_');
+                case BRACKET_COLON -> "[" + label + ":" + nonce + "]";
+                case BARE_COLON -> label + ":" + nonce;
+                case BRACKET_UNDERSCORE -> "[" + label + "_" + nonce + "]";
+                case BARE_UNDERSCORE -> label + "_" + nonce;
+                case ISSUED -> canonical;
             };
         }
     }
@@ -82,6 +87,7 @@ final class ToolTokenFidelityEvaluation {
             conditions.add(new Condition(format, COPY_DESCRIPTION));
         }
         conditions.add(new Condition(Format.BRACKET_COLON, "The customer ID, CUST- followed by six digits"));
+        conditions.add(new Condition(Format.ISSUED, "The customer ID, CUST- followed by six digits"));
 
         System.out.println("round,case,format,description,argument,correctLookup,correctFinalAnswer");
         for (int round = 1; round <= rounds; round++) {
@@ -188,7 +194,7 @@ final class ToolTokenFidelityEvaluation {
             return "brackets_removed";
         }
         String canonical = issued.get(expected);
-        String nonce = canonical.substring(canonical.lastIndexOf(':') + 1, canonical.length() - 1);
+        String nonce = canonical.substring(canonical.indexOf("_r") + 2, canonical.length() - "_end".length());
         return nonce.equals(argument) ? "nonce_only" : "altered";
     }
 
@@ -197,8 +203,15 @@ final class ToolTokenFidelityEvaluation {
         var parameters = Map.of("type", "object", "required", List.of("customerId"), "properties",
                 Map.of("customerId", Map.of("type", "string", "description", description)));
         var function = Map.of("name", TOOL, "description", "Finds a customer by customer ID", "parameters", parameters);
-        var payload = Map.of("model", model, "messages", messages, "max_completion_tokens", 1024,
-                "tools", List.of(Map.of("type", "function", "function", function)));
+        var payload = new LinkedHashMap<String, Object>();
+        payload.put("model", model);
+        payload.put("messages", messages);
+        payload.put("max_completion_tokens", 1024);
+        payload.put("tools", List.of(Map.of("type", "function", "function", function)));
+        String reasoningEffort = System.getenv("TOKEN_FIDELITY_REASONING_EFFORT");
+        if (reasoningEffort != null && !reasoningEffort.isBlank()) {
+            payload.put("reasoning_effort", reasoningEffort);
+        }
         var request = HttpRequest.newBuilder(URI.create("https://api.openai.com/v1/chat/completions"))
                 .timeout(Duration.ofSeconds(90)).header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + key)

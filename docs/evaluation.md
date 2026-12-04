@@ -70,6 +70,22 @@ A correct lookup can still be followed by an incorrect or differently worded
 answer. Long-context trials ran the privacy core and the lookup directly.
 When content inspection is enabled, its separate character limit also applies.
 
+Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5 also received bilingual tickets
+containing customer, email and order references. In matched tool calls, the
+issued 16-character nonce and a 24-character hexadecimal encoding of the
+same bytes each passed the intended references in 151 of 151 trials. At
+813,539–836,023 input tokens, each format succeeded in five of five trials.
+When asked to return only the reference as plain text, each format matched
+exactly in 14 of 21 trials. The remaining replies included extra prose.
+
+A separate email lookup used a Spring AI privacy-wrapped callback. With an
+email example in the parameter description, the issued format reached the
+intended account in 16 of 18 trials. Haiku answered without calling the tool
+in the other two. Adding “Pass the email value exactly as received, including
+any privacy token” to the description gave 18 correct lookups and 18 correct
+final plan names on the same questions. The callback protected the email
+again before returning each successful result to the model.
+
 ## Boundary Tests
 
 Boundary tests do not measure detection accuracy. They verify configured policy

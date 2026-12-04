@@ -94,12 +94,12 @@ class PrivacyMessageTransformerTest {
             ).get(0);
 
             assertThat(protectedAssistant.getMetadata().get("reasoningContent").toString())
-                    .contains("[PII_PERSON_");
+                    .contains("PII-PERSON_");
             assertThat(TestPrivacyServices.containsRawName(
                     protectedAssistant.getMetadata().get("reasoningContent").toString())).isFalse();
             assertThat(protectedAssistant.getMetadata().get("thinking").toString())
                     .doesNotContain("alice@example.com")
-                    .contains("[PII_EMAIL_ADDRESS_");
+                    .contains("PII-EMAIL_ADDRESS_");
             assertThat(protectedAssistant.getMetadata().get("thoughtSignatures"))
                     .isSameAs(thoughtSignatures);
             assertThat(protectedAssistant.getMetadata().get("signature"))
@@ -164,7 +164,7 @@ class PrivacyMessageTransformerTest {
             assertThat(protectedResponse.getResponses())
                     .extracting(ToolResponseMessage.ToolResponse::responseData)
                     .allSatisfy(responseData -> {
-                        assertThat(responseData).contains("[PII_PERSON_");
+                        assertThat(responseData).contains("PII-PERSON_");
                         assertThat(TestPrivacyServices.containsRawName(responseData)).isFalse();
                     });
         }
@@ -306,12 +306,12 @@ class PrivacyMessageTransformerTest {
 
             assertThat(protectedMessage.getText()).isEqualTo("safe");
             assertThat(protectedMessage.getReasoningContent())
-                    .contains("[PII_PERSON_");
+                    .contains("PII-PERSON_");
             assertThat(TestPrivacyServices.containsRawName(protectedMessage.getReasoningContent())).isFalse();
             assertThat(protectedMessage.getPrefix()).isTrue();
             assertThat(protectedMessage.getMetadata()).containsEntry("provider", "deepseek");
             assertThat(protectedMessage.getToolCalls().get(0).arguments())
-                    .contains("[PII_PERSON_");
+                    .contains("PII-PERSON_");
             assertThat(TestPrivacyServices.containsRawName(protectedMessage.getToolCalls().get(0).arguments()))
                     .isFalse();
         }

@@ -116,8 +116,8 @@ See [Spring Boot configuration](configuration.md#default-policy-in-spring-boot) 
 
 ### Simplify PII tokens for selected inspectors
 
-Some content inspection models may incorrectly flag random strings or the `PII_` prefix in PII tokens as unsafe input.
-If this occurs, configure the affected inspector IDs to receive tokens without the `PII_` prefix or random part:
+Some content inspection models may incorrectly flag random strings or the `PII-` prefix in PII tokens as unsafe input.
+If this occurs, configure the affected inspector IDs to receive tokens without the `PII-` prefix or random part:
 
 ```properties
 spring.ai.inspection.pii-token-simplification-inspectors=primary-guard

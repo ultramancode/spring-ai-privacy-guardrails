@@ -14,9 +14,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DemoCustomerLookupToolTest {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-    private static final String EMPLOYEE_TOKEN = "[PII_EMPLOYEE_ID_1:AbCdEfGhIjKlMnOp]";
-    private static final String EMAIL_TOKEN = "[PII_EMAIL_ADDRESS_1:AbCdEfGhIjKlMnOp]";
-    private static final String PHONE_TOKEN = "[PII_PHONE_NUMBER_1:AbCdEfGhIjKlMnOp]";
+    private static final String EMPLOYEE_TOKEN = "PII-EMPLOYEE_ID_1-AbCdEfGhIjKlMnOp";
+    private static final String EMAIL_TOKEN = "PII-EMAIL_ADDRESS_1-AbCdEfGhIjKlMnOp";
+    private static final String PHONE_TOKEN = "PII-PHONE_NUMBER_1-AbCdEfGhIjKlMnOp";
     private static final TypeReference<Map<String, String>> STRING_MAP_TYPE = new TypeReference<>() {
     };
 

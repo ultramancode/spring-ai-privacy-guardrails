@@ -8,7 +8,7 @@ description: >-
 [English](../troubleshooting.md) | **한국어**
 
 <!-- i18n-source: docs/troubleshooting.md -->
-<!-- i18n-source-sha256: 070110576dd25098ab308f486535bcc498c0a945a9568dfdcb86b3afda4f9825 -->
+<!-- i18n-source-sha256: 3dd7e254d6647e4191ec58318b71c4aaa468cd1e79fbfe38b708a7d4caa12dec -->
 
 관찰한 증상에서 시작하세요. 같은 클라이언트 정책과 가상 입력으로 재현하고,
 [Inspector](sample.md)의 로컬 구성과 비교합니다. 운영 로그에 원문이나 불투명 토큰 매핑을 남기지 마세요.
@@ -63,6 +63,8 @@ description: >-
    접두사도 일치해야 합니다. `ToolDisclosurePolicy`가 토큰의 최종 엔티티 유형을 허용하는지 확인합니다.
 3. 가상 입력으로 도구 호출을 반복하고 도구 입력과 보호된 결과를 확인합니다. 허용된 유형만
    복원되어야 합니다. [원문 공개 규칙](privacy.md#도구별-원문-공개)을 참고하세요.
+4. 모델에 보낸 토큰과 모델이 도구 인자에 넣은 값을 비교합니다. 값이 줄어들거나 표기가
+   바뀌었다면 개인정보 토큰까지 받은 그대로 복사하도록 도구의 인자 설명에 명시합니다.
 
 <a id="tool-access"></a>
 

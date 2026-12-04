@@ -472,7 +472,7 @@ class PrivacyGuardrailsAutoConfigurationTest {
                     "user@example.test",
                     "CUSTOMER_ID",
                     "EMAIL_ADDRESS",
-                    "[PII_"
+                    "PII-"
                 );
                 assertThat(context.getBean(PrivacyService.class).activeSessionCount()).isZero();
             });

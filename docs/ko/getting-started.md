@@ -8,7 +8,7 @@ description: >-
 [English](../getting-started.md) | **한국어**
 
 <!-- i18n-source: docs/getting-started.md -->
-<!-- i18n-source-sha256: 38ea2fe5480fbb7853b75cbb8c147b38403d962436ccf05836efa555c3b4912c -->
+<!-- i18n-source-sha256: d9c5dc1621becdcc986d50606b6dc08c4861df720fdf2bd866818dca5d5f9564 -->
 
 `GuardrailsChatClientFactory`로 `ChatClient`를 생성하고,
 `GuardrailsPolicy`에서 애플리케이션에 필요한 기능을 선택합니다.
@@ -256,7 +256,7 @@ public class ChatService {
 Contact alice@example.com.
 
 모델 입력:
-Contact [PII_EMAIL_ADDRESS_1:<opaque>].
+Contact PII-EMAIL_ADDRESS_1-<opaque>.
 ```
 
 ## 다음 단계

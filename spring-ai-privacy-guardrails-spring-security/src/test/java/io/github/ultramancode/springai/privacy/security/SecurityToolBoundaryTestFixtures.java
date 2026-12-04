@@ -63,8 +63,7 @@ final class SecurityToolBoundaryTestFixtures {
         ToolAuthorizationChatClientFactory toolAuthorizationFactory = ToolAuthorizationChatClientFactory.builder()
             .toolAuthorizationBoundary(toolAuthorizationBoundary)
             .build();
-        return new PrivacySecurityChatClientFactory(privacyConfigurer, toolAuthorizationFactory)
-            .builder(chatModel)
+        return toolAuthorizationFactory.builderWithBoundary(chatModel, privacyConfigurer)
             .defaultTools((Object[]) toolCallbacks)
             .build();
     }

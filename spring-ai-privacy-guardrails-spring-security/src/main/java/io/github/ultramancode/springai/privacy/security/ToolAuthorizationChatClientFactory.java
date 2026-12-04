@@ -72,8 +72,7 @@ public final class ToolAuthorizationChatClientFactory {
      * @throws IllegalArgumentException when the tool order is outside the authorization boundaries
      */
     public ChatClient.Builder builder(ChatModel chatModel, ToolCallingAdvisor.Builder<?> toolAdvisorBuilder) {
-        return createAuthorizedClientBuilder(chatModel, toolAdvisorBuilder,
-            (chatClientBuilder, boundarySpec) -> { }, ignored -> { });
+        return builder(chatModel, toolAdvisorBuilder, (chatClientBuilder, boundarySpec) -> { });
     }
 
     /**
@@ -87,8 +86,14 @@ public final class ToolAuthorizationChatClientFactory {
     public ChatClient.Builder builder(ChatModel chatModel, ToolCallingAdvisor.Builder<?> toolAdvisorBuilder,
         ModelRequestBoundaryConfigurer additionalBoundaryConfigurer) {
         Objects.requireNonNull(additionalBoundaryConfigurer, "additionalBoundaryConfigurer");
-        return createAuthorizedClientBuilder(chatModel, toolAdvisorBuilder,
-            additionalBoundaryConfigurer, ignored -> { });
+        Objects.requireNonNull(chatModel, "chatModel must not be null");
+        ToolAuthorizationConfiguration toolAuthorizationConfiguration =
+            prepareToolAuthorization(toolAdvisorBuilder);
+        ChatClient.Builder chatClientBuilder =
+            createBaseClientBuilder(chatModel, toolAuthorizationConfiguration.toolAdvisorBuilder());
+        return ModelRequestBoundaryConfigurer.compose(
+            toolAuthorizationConfiguration.modelRequestBoundaryConfigurer(), additionalBoundaryConfigurer)
+            .configure(chatClientBuilder);
     }
 
     /**
@@ -109,11 +114,6 @@ public final class ToolAuthorizationChatClientFactory {
      * @return the tool advisor builder and its matching authorization boundary
      */
     public ToolAuthorizationConfiguration prepareToolAuthorization(ToolCallingAdvisor.Builder<?> toolAdvisorBuilder) {
-        return prepareToolAuthorization(toolAdvisorBuilder, ignored -> { });
-    }
-
-    private ToolAuthorizationConfiguration prepareToolAuthorization(ToolCallingAdvisor.Builder<?> toolAdvisorBuilder,
-        IntConsumer additionalToolAdvisorOrderValidator) {
         Objects.requireNonNull(toolAdvisorBuilder, "toolAdvisorBuilder must not be null");
         IntConsumer toolAdvisorOrderValidator = order -> {
             if (order <= this.toolAuthorizationBoundary.toolAuthorizationAdvisor().getOrder()
@@ -121,7 +121,6 @@ public final class ToolAuthorizationChatClientFactory {
                 throw new IllegalArgumentException(
                     "Tool advisor must run after authorization lifecycle and before definition authorization");
             }
-            additionalToolAdvisorOrderValidator.accept(order);
         };
         ToolAuthorizationChainAdvisor toolAuthorizationChainAdvisor = new ToolAuthorizationChainAdvisor();
         AuthorizedToolCallingAdvisorBuilder authorizedToolAdvisorBuilder = new AuthorizedToolCallingAdvisorBuilder(
@@ -137,18 +136,6 @@ public final class ToolAuthorizationChatClientFactory {
             });
     }
 
-    ChatClient.Builder createAuthorizedClientBuilder(ChatModel chatModel, ToolCallingAdvisor.Builder<?> toolAdvisorBuilder,
-        ModelRequestBoundaryConfigurer additionalBoundaryConfigurer, IntConsumer additionalToolAdvisorOrderValidator) {
-        Objects.requireNonNull(chatModel, "chatModel must not be null");
-        ToolAuthorizationConfiguration toolAuthorizationConfiguration =
-            prepareToolAuthorization(toolAdvisorBuilder, additionalToolAdvisorOrderValidator);
-        ChatClient.Builder chatClientBuilder =
-            createBaseClientBuilder(chatModel, toolAuthorizationConfiguration.toolAdvisorBuilder());
-        return ModelRequestBoundaryConfigurer.compose(
-            toolAuthorizationConfiguration.modelRequestBoundaryConfigurer(), additionalBoundaryConfigurer)
-            .configure(chatClientBuilder);
-    }
-
     private ChatClient.Builder createBaseClientBuilder(ChatModel chatModel, ToolCallingAdvisor.Builder<?> toolAdvisorBuilder) {
         ChatClient.Builder chatClientBuilder = ChatClient.builder(chatModel, this.observationRegistry,
             this.chatClientObservationConvention, this.advisorObservationConvention, toolAdvisorBuilder);
@@ -158,10 +145,6 @@ public final class ToolAuthorizationChatClientFactory {
         chatClientBuilder = Objects.requireNonNull(this.clientCustomizer.apply(chatClientBuilder),
             "clientCustomizer must not return null");
         return chatClientBuilder;
-    }
-
-    ToolCallingAdvisor.Builder<?> defaultToolAdvisorBuilder() {
-        return this.defaultToolAdvisorBuilder;
     }
 
     /** Builds a {@link ToolAuthorizationChatClientFactory} with shared authorization and client defaults. */

@@ -8,7 +8,7 @@ description: >-
 [English](../architecture.md) | **한국어**
 
 <!-- i18n-source: docs/architecture.md -->
-<!-- i18n-source-sha256: e713027d620a4ceaf3b7eb16f326ddf4d05ac80b0ebeb30fe91dae0b0dd189a4 -->
+<!-- i18n-source-sha256: dd7cf5b650c6293174e48be1ea007c614cdcccce06079c5d7b72a6a987dd01b3 -->
 
 ## 책임 범위
 
@@ -135,7 +135,7 @@ API를 제공합니다. 벤치마크와 샘플은 각각 성능 측정과 실행
 | 도구 정책 | `ToolDisclosurePolicy`, `PrivacyToolCallbackFactory` |
 | Spring AI 연동 | `PrivacyChatClientConfigurer` |
 | 모델 요청 구성 | `ModelRequestBoundaryConfigurer` |
-| Spring Security 연동 | `ToolAuthorizationContext`, `SpringSecurityToolBoundary`, `ToolAuthorizationChatClientFactory`, `PrivacySecurityChatClientFactory` |
+| Spring Security 연동 | `ToolAuthorizationContext`, `SpringSecurityToolBoundary`, `ToolAuthorizationChatClientFactory` |
 | 테스트 지원 | `PrivacyTestProbe`, `PrivacyTestAssertions`, `PrivacyTestProbeAssert` |
 
 이 표는 각 역할의 대표 API만 보여주며 전체 공개 API 목록은 Javadoc에서 확인할 수 있습니다.

@@ -83,8 +83,7 @@ abstract class ToolAuthorizationIntegrationTestSupport {
             .expression("EMP-[0-9]{4}")
             .score(0.9)
             .build();
-        return contextRunner().withConfiguration(AutoConfigurations.of(
-            PrivacyGuardrailsAutoConfiguration.class, PrivacySecurityAutoConfiguration.class))
+        return contextRunner().withConfiguration(AutoConfigurations.of(PrivacyGuardrailsAutoConfiguration.class))
             .withUserConfiguration(PrivacyClientConfiguration.class)
             .withBean(PrivacyClientSettings.class, () -> new PrivacyClientSettings(outputEnabled, limits))
             .withBean(ToolDisclosurePolicy.class, () -> ToolDisclosurePolicy.allowEntityTypesByToolName(

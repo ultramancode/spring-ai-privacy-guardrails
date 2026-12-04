@@ -64,8 +64,6 @@ class SpringSecurityToolBoundaryIntegrationTest {
         ToolAuthorizationChatClientFactory toolAuthorizationFactory = ToolAuthorizationChatClientFactory.builder()
             .toolAuthorizationBoundary(toolAuthorizationBoundary)
             .build();
-        PrivacySecurityChatClientFactory privacySecurityFactory =
-            new PrivacySecurityChatClientFactory(privacyConfigurer, toolAuthorizationFactory);
         DefinitionResolvingModel chatModel = new DefinitionResolvingModel(ToolCallingManager.builder().build());
         AtomicReference<ChatClientRequest> inspectedRequest = new AtomicReference<>();
         ModelRequestBoundaryConfigurer inspectionConfigurer = (chatClientBuilder, boundarySpec) ->
@@ -74,9 +72,12 @@ class SpringSecurityToolBoundaryIntegrationTest {
         ChatClient.Builder chatClientBuilder;
         if (useCustomToolAdvisorOrder) {
             ToolCallingAdvisor.Builder<?> toolAdvisorBuilder = ToolCallingAdvisor.builder().advisorOrder(100);
-            chatClientBuilder = privacySecurityFactory.builder(chatModel, toolAdvisorBuilder, inspectionConfigurer);
+            ModelRequestBoundaryConfigurer boundary = ModelRequestBoundaryConfigurer.compose(
+                privacyConfigurer.forToolAdvisorOrder(toolAdvisorBuilder.getAdvisorOrder()), inspectionConfigurer);
+            chatClientBuilder = toolAuthorizationFactory.builder(chatModel, toolAdvisorBuilder, boundary);
         } else {
-            chatClientBuilder = privacySecurityFactory.builderWithBoundary(chatModel, inspectionConfigurer);
+            chatClientBuilder = toolAuthorizationFactory.builderWithBoundary(chatModel,
+                ModelRequestBoundaryConfigurer.compose(privacyConfigurer, inspectionConfigurer));
         }
         ToolCallback customerLookup = toolCallbackFactory.wrap(tool("customerLookup", ignored -> { }));
         ToolCallback adminDelete = toolCallbackFactory.wrap(tool("adminDelete", ignored -> { }));

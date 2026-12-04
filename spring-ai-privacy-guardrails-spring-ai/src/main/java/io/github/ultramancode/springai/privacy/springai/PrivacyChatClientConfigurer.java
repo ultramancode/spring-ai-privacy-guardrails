@@ -12,14 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.WeakHashMap;
-import java.util.function.IntFunction;
 
 /**
  * Configures privacy processing and request sessions on a Spring AI client builder.
  * Compose other model-request features through {@link ModelRequestBoundaryConfigurer#compose}.
  */
-public final class PrivacyChatClientConfigurer
-        implements ModelRequestBoundaryConfigurer, IntFunction<ModelRequestBoundaryConfigurer> {
+public final class PrivacyChatClientConfigurer implements ModelRequestBoundaryConfigurer {
     private final PrivacyService privacyService;
     private final PrivacyToolCallbackFactory expectedToolCallbackFactory;
     private final boolean autoWrapToolCallbacksEnabled;
@@ -107,11 +105,6 @@ public final class PrivacyChatClientConfigurer
                     + maximumToolOrder + " to fit the input and model boundaries; received " + toolOrder);
         }
         return (chatClientBuilder, boundarySpec) -> contributeToBoundary(chatClientBuilder, boundarySpec, toolOrder);
-    }
-
-    @Override
-    public ModelRequestBoundaryConfigurer apply(int toolOrder) {
-        return forToolAdvisorOrder(toolOrder);
     }
 
     @Override

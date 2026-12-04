@@ -1,6 +1,5 @@
 package io.github.ultramancode.springai.privacy.security.autoconfigure;
 
-import io.github.ultramancode.springai.privacy.security.PrivacySecurityChatClientFactory;
 import io.github.ultramancode.springai.privacy.security.ToolAuthorizationChatClientFactory;
 import io.github.ultramancode.springai.privacy.security.SpringSecurityToolBoundary;
 import io.github.ultramancode.springai.privacy.security.ToolAuthorizationContext;
@@ -105,7 +104,6 @@ class ToolAuthorizationAutoConfigurationTest {
                     assertThat(context).hasNotFailed();
                     assertThat(context).hasSingleBean(SpringSecurityToolBoundary.class);
                     assertThat(context).hasSingleBean(ToolAuthorizationChatClientFactory.class);
-                    assertThat(context).doesNotHaveBean(PrivacySecurityChatClientFactory.class);
                 });
     }
 

@@ -51,6 +51,9 @@ public final class PrivacyTestProbeAssert extends AbstractAssert<PrivacyTestProb
 
     /**
      * Verifies that no captured model-visible field contains any supplied raw value.
+     * A match identifies the zero-based raw value index and the one-based model
+     * request number. A complete match in a field takes precedence over a match
+     * spanning fields. Neither diagnostic includes captured text.
      *
      * @param rawValues non-empty raw values that must be absent
      * @return this assertion object
@@ -58,10 +61,19 @@ public final class PrivacyTestProbeAssert extends AbstractAssert<PrivacyTestProb
     public PrivacyTestProbeAssert modelRequestsDoNotContainRawValues(String... rawValues) {
         isNotNull();
         List<String> values = requiredValues(rawValues, "rawValues");
-        String modelContent = allModelContent();
-        for (int index = 0; index < values.size(); index++) {
-            if (modelContent.contains(values.get(index))) {
-                failWithMessage("Expected model requests not to contain raw value at index <%s>", index);
+        List<RecordedModelRequest> requests = requiredModelRequests();
+        for (int valueIndex = 0; valueIndex < values.size(); valueIndex++) {
+            String value = values.get(valueIndex);
+            for (int requestIndex = 0; requestIndex < requests.size(); requestIndex++) {
+                for (RecordedModelRequest.Field field : requests.get(requestIndex).fields()) {
+                    if (field.value().contains(value)) {
+                        failWithMessage("Found rawValues[%s] in the %s of model request #%s.",
+                                valueIndex, field.label(), requestIndex + 1);
+                    }
+                }
+            }
+            if (value.contains("\n")) {
+                checkAcrossFieldBoundaries(requests, value, valueIndex);
             }
         }
         return this;
@@ -76,7 +88,7 @@ public final class PrivacyTestProbeAssert extends AbstractAssert<PrivacyTestProb
     public PrivacyTestProbeAssert modelRequestsContainOpaqueToken(String entityType) {
         isNotNull();
         Pattern token = opaqueTokenPattern(entityType);
-        if (!token.matcher(allModelContent()).find()) {
+        if (!token.matcher(allModelContent(requiredModelRequests())).find()) {
             failWithMessage("Expected model requests to contain an opaque <%s> token", entityType);
         }
         return this;
@@ -211,15 +223,32 @@ public final class PrivacyTestProbeAssert extends AbstractAssert<PrivacyTestProb
         return this;
     }
 
-    private String allModelContent() {
-        return requiredModelRequests().stream()
+    private String allModelContent(List<RecordedModelRequest> requests) {
+        return requests.stream()
                 .flatMap(this::modelContent)
                 .collect(Collectors.joining("\n"));
     }
 
+    private void checkAcrossFieldBoundaries(List<RecordedModelRequest> requests, String value, int valueIndex) {
+        int offset = allModelContent(requests).indexOf(value);
+        if (offset < 0) {
+            return;
+        }
+        for (int index = 0; index < requests.size(); index++) {
+            for (RecordedModelRequest.Field field : requests.get(index).fields()) {
+                // An offset at the end of the field points to the joining newline.
+                if (offset <= field.value().length()) {
+                    failWithMessage("Found rawValues[%s] across field boundaries starting in model request #%s.",
+                            valueIndex, index + 1);
+                }
+                offset -= field.value().length() + 1;
+            }
+        }
+    }
+
     private String modelContentAt(int requestIndex) {
         requireNonNegative(requestIndex, "requestIndex");
-        List<ModelRequestSnapshot> requests = requiredModelRequests();
+        List<RecordedModelRequest> requests = requiredModelRequests();
         if (requestIndex >= requests.size()) {
             failWithMessage(
                     "Expected model request index <%s> to exist but only <%s> requests were recorded",
@@ -230,24 +259,12 @@ public final class PrivacyTestProbeAssert extends AbstractAssert<PrivacyTestProb
         return modelContent(requests.get(requestIndex)).collect(Collectors.joining("\n"));
     }
 
-    private Stream<String> modelContent(ModelRequestSnapshot request) {
-        Stream<String> definitions = request.toolDefinitions().stream()
-                .flatMap(definition -> Stream.of(
-                        definition.name(),
-                        definition.description(),
-                        definition.inputSchema()
-                ));
-        Stream<String> controlFields = request.toolControlFields().stream()
-                .flatMap(control -> Stream.of(control.id(), control.toolCallType(), control.name()));
-        return Stream.concat(
-                        request.modelVisibleContent().stream(),
-                        Stream.concat(definitions, controlFields)
-                )
-                .filter(Objects::nonNull);
+    private Stream<String> modelContent(RecordedModelRequest request) {
+        return request.fields().stream().map(RecordedModelRequest.Field::value);
     }
 
-    private List<ModelRequestSnapshot> requiredModelRequests() {
-        List<ModelRequestSnapshot> requests = this.actual.modelRequests();
+    private List<RecordedModelRequest> requiredModelRequests() {
+        List<RecordedModelRequest> requests = this.actual.recordedModelRequests();
         if (requests.isEmpty()) {
             failWithMessage("Expected at least one recorded model request");
         }

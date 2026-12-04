@@ -108,10 +108,44 @@ class PrivacyTestProbeTest {
         assertThat(privacyTestProbe.modelRequests().get(1).toString())
             .doesNotContain("customerLookup", "call-1");
         assertThatThrownBy(() -> assertThatPrivacy(privacyTestProbe)
-            .modelRequestsDoNotContainRawValues("Looks up a synthetic customer"))
-            .isInstanceOf(AssertionError.class);
+            .modelRequestsDoNotContainRawValues("absent", "Looks up a synthetic customer"))
+            .isInstanceOf(AssertionError.class)
+            .hasMessage("Found rawValues[1] in the tool description of model request #1.");
         assertThatThrownBy(() -> assertThatPrivacy(privacyTestProbe).modelRequestsDoNotContainRawValues("call-1"))
-            .isInstanceOf(AssertionError.class);
+            .isInstanceOf(AssertionError.class)
+            .hasMessage("Found rawValues[0] in the tool call ID of model request #2.");
+    }
+
+    @Test
+    void rawValueFailuresIdentifyTheRequestAndFieldWithoutPrintingCapturedText() {
+        PrivacyTestProbe probe = PrivacyTestProbe.create(privacyService());
+        ChatModel model = probe.wrapModel(new EchoModel());
+        model.call(new Prompt("first prompt"));
+        model.call(new Prompt("second prompt", ToolCallingChatOptions.builder()
+                .toolCallbacks(List.of(customerLookup())).build()));
+
+        assertThatThrownBy(() -> assertThatPrivacy(probe).modelRequestsDoNotContainRawValues("absent", "Looks up"))
+                .isInstanceOf(AssertionError.class)
+                .hasMessage("Found rawValues[1] in the tool description of model request #2.");
+        assertThatThrownBy(() -> assertThatPrivacy(probe).modelRequestsDoNotContainRawValues("second", "first"))
+                .isInstanceOf(AssertionError.class)
+                .hasMessage("Found rawValues[0] in the user message of model request #2.");
+        assertThatThrownBy(() -> assertThatPrivacy(probe).modelRequestsDoNotContainRawValues("prompt\nsecond"))
+                .isInstanceOf(AssertionError.class)
+                .hasMessage("Found rawValues[0] across field boundaries starting in model request #1.");
+    }
+
+    @Test
+    void prefersACompleteFieldMatchOverAnEarlierMatchAcrossRequests() {
+        PrivacyTestProbe probe = PrivacyTestProbe.create(privacyService());
+        ChatModel model = probe.wrapModel(new EchoModel());
+        model.call(new Prompt("alpha"));
+        model.call(new Prompt("beta"));
+        model.call(new Prompt("alpha\nbeta"));
+
+        assertThatThrownBy(() -> assertThatPrivacy(probe).modelRequestsDoNotContainRawValues("alpha\nbeta"))
+                .isInstanceOf(AssertionError.class)
+                .hasMessage("Found rawValues[0] in the user message of model request #3.");
     }
 
     @Test

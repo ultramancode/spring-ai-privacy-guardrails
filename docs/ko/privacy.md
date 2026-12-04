@@ -8,7 +8,7 @@ description: >-
 [English](../privacy.md) | **한국어**
 
 <!-- i18n-source: docs/privacy.md -->
-<!-- i18n-source-sha256: 8eb8ae7f6f4aacadd12f4f8f431351c153e20437859139320eadbd29053ef0a2 -->
+<!-- i18n-source-sha256: 04a6e967e9706bd142462263dc55cbdd0a3a9a184a61ba6acd9084a4e7402e6e -->
 
 개인정보 보호는 탐지된 개인정보를 요청별 불투명 토큰으로 바꾸어 모델에 전달합니다.
 도구에는 정책이 허용한 원문만 공개하고, 도구 결과도 모델이나 애플리케이션에
@@ -577,6 +577,11 @@ GuardrailsPolicy policy = GuardrailsPolicy.builder()
 위 설정에서는 `sendEmail` 도구에만 `EMAIL_ADDRESS`의 원문을 전달합니다.
 공개하도록 지정하지 않은 엔티티 유형과 `ToolDisclosurePolicy`에 등록되지 않은 도구에는
 보호된 값이 그대로 전달됩니다.
+
+이메일 원문을 복원하려면 모델이 현재 세션에서 발급한 토큰 전체를 도구에 전달해야 합니다.
+예를 들어 이메일 인자에는 “개인정보 토큰을 포함해 받은 이메일 값을 그대로 전달하세요”라고
+설명할 수 있습니다. 모델이 받는 값의 예는 `PII-EMAIL_ADDRESS_1-AbCdEfGhIjKlMnOp`입니다.
+여기서 `EMAIL_ADDRESS_1`은 개인정보 유형과 순번이고, 마지막 16자는 세션별 난수입니다.
 
 Factory가 도구를 자동으로 보호하므로 원래 콜백이나 제공자를 등록합니다.
 MCP 제공자는 요청마다 현재 도구 목록을 사용합니다.

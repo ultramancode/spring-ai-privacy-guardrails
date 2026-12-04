@@ -333,7 +333,7 @@ class PrivacyChatClientIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"a7KBobQ9mR4vT8zB", "a7KAlice9mR4vT8z"})
     void modelPiiCheckDistinguishesOpaqueTokensFromRawNames(String nonce) {
-        String protectedText = "[PII_PERSON_1:" + nonce + "] [PII_EMAIL_ADDRESS_1:" + nonce + "]";
+        String protectedText = "PII-PERSON_1-" + nonce + " PII-EMAIL_ADDRESS_1-" + nonce;
         VerifyingToolLoopModel protectedModel = new VerifyingToolLoopModel();
         protectedModel.call(new Prompt(protectedText));
         assertThat(protectedModel.rawPiiSeenByModel()).isFalse();

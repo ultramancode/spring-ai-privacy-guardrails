@@ -128,7 +128,7 @@ final class PrivacyTextTransformer {
             if (!privacyContext.ownsToken(token)) {
                 return token;
             }
-            return "[" + token.substring("[PII_".length(), token.indexOf(':')) + "]";
+            return OpaquePiiTokenFormat.displayToken(token);
         });
         return requireOutputWithinLimit(simplifiedText, PrivacyPhase.TOKEN_SIMPLIFICATION);
     }

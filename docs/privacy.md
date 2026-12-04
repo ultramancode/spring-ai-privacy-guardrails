@@ -594,6 +594,12 @@ original value of `EMAIL_ADDRESS`. Entity types not listed for disclosure and
 tools not registered under `ToolDisclosurePolicy` continue to receive protected
 values.
 
+For the library to restore the email, the model must pass the complete token
+issued in the active session. For example, describe the tool parameter as “Pass
+the email value exactly as received, including any privacy token.” A model might receive
+`PII-EMAIL_ADDRESS_1-AbCdEfGhIjKlMnOp`. Here, `EMAIL_ADDRESS_1` is the
+entity type and index. The last 16 characters are random and scoped to the session.
+
 The factory protects tools automatically, so register the original callbacks or
 providers. MCP providers supply their current tool list for each request.
 

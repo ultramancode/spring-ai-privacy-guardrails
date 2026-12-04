@@ -247,7 +247,7 @@ Input:
 Contact alice@example.com.
 
 Model input:
-Contact [PII_EMAIL_ADDRESS_1:<opaque>].
+Contact PII-EMAIL_ADDRESS_1-<opaque>.
 ```
 
 ## Next Steps

@@ -62,6 +62,8 @@ See [stored data](privacy.md#stored-data-and-diagnostics) for application respon
    provider's prefix. Confirm that `ToolDisclosurePolicy` allows the token's final entity type.
 3. Repeat the synthetic tool call and inspect the tool input and its protected result. Only the
    permitted types should be restored. See [disclosure rules](privacy.md#per-tool-original-disclosure).
+4. Compare the token sent to the model with the argument it gave the tool. If the model shortened
+   or reformatted the token, ask it to copy the parameter exactly, including any privacy token.
 
 <a id="tool-access"></a>
 

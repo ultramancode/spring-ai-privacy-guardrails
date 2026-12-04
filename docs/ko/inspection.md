@@ -8,7 +8,7 @@ description: >-
 [English](../inspection.md) | **한국어**
 
 <!-- i18n-source: docs/inspection.md -->
-<!-- i18n-source-sha256: 5a679ee40865f1a7d56b85a078be206b43381064acd376ae5a9ab101c93eb28e -->
+<!-- i18n-source-sha256: c7f1a79251202b44cb8892fee7008d96eb18cd846206f7756f6a0168ad4d9d2b -->
 
 콘텐츠 검사는 모델에 전달할 텍스트를 검사합니다.
 검사에서 발견한 내용을 바탕으로 정책이 요청의 허용 여부를 결정합니다.
@@ -119,8 +119,8 @@ ChatClient chatClient = factory.builder(chatModel, policy)
 
 ### 선택한 검사기의 개인정보 토큰 간결화
 
-일부 콘텐츠 검사 모델은 개인정보 토큰에 포함된 난수 문자열이나 `PII_` 접두사를 위험한 입력으로 오탐할 수 있습니다.
-이 경우 해당 검사기 ID를 지정해 토큰의 `PII_` 접두사와 난수 부분을 제외하고 전달할 수 있습니다.
+일부 콘텐츠 검사 모델은 개인정보 토큰에 포함된 난수 문자열이나 `PII-` 접두사를 위험한 입력으로 오탐할 수 있습니다.
+이 경우 해당 검사기 ID를 지정해 토큰의 `PII-` 접두사와 난수 부분을 제외하고 전달할 수 있습니다.
 
 ```properties
 spring.ai.inspection.pii-token-simplification-inspectors=primary-guard

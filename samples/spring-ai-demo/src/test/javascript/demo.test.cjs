@@ -97,7 +97,7 @@ const allowedSupport = {
 };
 const deniedSupport = {...deniedEmployee, role: "ROLE_CUSTOMER_SUPPORT"};
 
-const inspectionToken = "[PII_EMAIL_ADDRESS_1:AbCdEfGhIjKlMnOp]";
+const inspectionToken = "PII-EMAIL_ADDRESS_1-AbCdEfGhIjKlMnOp";
 const allowedInspectionReport = {decision: "ALLOW", outcomes: [{result: {findings: []}}]};
 
 function allowedInspectionResponse() {
@@ -171,28 +171,30 @@ test("renders the allowed response as JSON", async () => {
   assert.deepEqual(JSON.parse(view.element("securityFinalResponse").textContent), {status: "found"});
 });
 
-test("preserves full opaque token values in rendered responses", async () => {
+test("highlights only current tokens and preserves the full response", async () => {
   const nonce = "_-0123456789aBcD";
   const payload = {
-    employeeId: `[PII_EMPLOYEE_ID_1:${nonce}]`,
+    employeeId: `PII-EMPLOYEE_ID_1-${nonce}`,
     email: `[PII_EMAIL_ADDRESS_12:${nonce}]`,
     phone: `[PII_PHONE_NUMBER_3:${nonce}]`,
-    customerId: `[PII_CUSTOMER_ID_1:${nonce}]`
+    customerId: `PII-CUSTOMER_ID_1-${nonce}`
   };
   const view = await createDemoView();
   view.render({...allowedSupport, finalResponse: JSON.stringify(payload)});
 
   const response = view.element("securityFinalResponse");
   assert.deepEqual(JSON.parse(response.textContent), payload);
+  const highlighted = response.children.filter(node => node.className === "opaque-token");
+  assert.deepEqual(highlighted.map(node => node.textContent), [payload.employeeId, payload.customerId]);
 });
 
 test("preserves malformed token text", async () => {
   const nonce = "_-0123456789aBcD";
   const text = [
-    "[PII_EMAIL_ADDRESS_1]",
-    `[PII_EMAIL_ADDRESS_1:${nonce.slice(1)}]`,
-    `[PII_EMAIL_ADDRESS_1:${nonce}A]`,
-    `[PII_EMAIL_ADDRESS_0:${nonce}]`
+    "[EMAIL_ADDRESS_1]",
+    `PII-EMAIL_ADDRESS_1-${nonce.slice(1)}`,
+    `PII-EMAIL_ADDRESS_1-${nonce}A`,
+    `PII-EMAIL_ADDRESS_0-${nonce}`
   ].join(" ");
   const view = await createDemoView();
   view.render({...allowedSupport, finalResponse: text});
@@ -344,13 +346,14 @@ test("escapes backend text and only shortens valid opaque tokens", () => {
   const {view, html} = createInspectionView();
   const response = allowedInspectionResponse();
   response.outputCase.rawModelResponse = '<img src=x onerror="alert(1)">';
-  response.outputCase.finalResponse = "[PII_EMAIL_ADDRESS_1] " + inspectionToken;
+  const bracketedText = "[PII_EMAIL_ADDRESS_1:AbCdEfGhIjKlMnOp]";
+  response.outputCase.finalResponse = bracketedText + " " + inspectionToken;
   view.display(response);
   assert.doesNotMatch(html(), /<img/);
   assert.match(html(), /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
-  assert.match(html(), /\[PII_EMAIL_ADDRESS_1\]/);
-  assert.match(html(), /\[PII_EMAIL_ADDRESS_…_1\]/);
-  assert.match(html(), /title="\[PII_EMAIL_ADDRESS_1:AbCdEfGhIjKlMnOp\]"/);
+  assert.ok(html().includes(bracketedText));
+  assert.ok(!html().includes(`title="${bracketedText}"`));
+  assert.ok(html().includes(`title="${inspectionToken}">PII-EMAIL_ADDRESS_1-…</code>`));
 });
 
 test("shows a blocked model call only for an observed input block", () => {

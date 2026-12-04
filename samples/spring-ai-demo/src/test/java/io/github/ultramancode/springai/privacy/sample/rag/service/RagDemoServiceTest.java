@@ -64,6 +64,6 @@ class RagDemoServiceTest {
         assertThat(result.retrievedDocumentContainsRawPii()).isTrue();
         assertThat(result.modelInputContainsRawPii()).isFalse();
         assertThat(result.modelInputContainsTokenizedPii()).isTrue();
-        assertThat(result.modelInput()).doesNotContain("alice@example.com").contains("[PII_EMAIL_ADDRESS_");
+        assertThat(result.modelInput()).doesNotContain("alice@example.com").contains("PII-EMAIL_ADDRESS_");
     }
 }

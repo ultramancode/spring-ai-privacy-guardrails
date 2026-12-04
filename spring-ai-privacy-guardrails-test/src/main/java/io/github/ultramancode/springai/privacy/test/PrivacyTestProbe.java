@@ -3,6 +3,7 @@ package io.github.ultramancode.springai.privacy.test;
 import io.github.ultramancode.springai.privacy.core.PrivacyService;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -22,6 +23,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import static io.github.ultramancode.springai.privacy.test.RecordedModelRequest.addField;
+
 /**
  * Records the actual model and delegate-tool boundaries exercised by a Spring AI test,
  * including model-visible tool definitions and tool routing control fields.
@@ -35,7 +38,7 @@ public final class PrivacyTestProbe implements AutoCloseable {
             "org.springframework.ai.deepseek.DeepSeekAssistantMessage";
 
     private final PrivacyService privacyService;
-    private final List<ModelRequestSnapshot> modelRequests = new CopyOnWriteArrayList<>();
+    private final List<RecordedModelRequest> modelRequests = new CopyOnWriteArrayList<>();
     private final List<ToolCallSnapshot> toolCalls = new CopyOnWriteArrayList<>();
     private final Object lifecycleLock = new Object();
     private boolean closed;
@@ -90,6 +93,10 @@ public final class PrivacyTestProbe implements AutoCloseable {
      * @return captured model requests in invocation order
      */
     public List<ModelRequestSnapshot> modelRequests() {
+        return this.modelRequests.stream().map(RecordedModelRequest::snapshot).toList();
+    }
+
+    List<RecordedModelRequest> recordedModelRequests() {
         return List.copyOf(this.modelRequests);
     }
 
@@ -126,7 +133,7 @@ public final class PrivacyTestProbe implements AutoCloseable {
 
     private void recordModelRequest(ModelRequestSnapshot.Invocation invocation, Prompt prompt) {
         Objects.requireNonNull(prompt, "prompt must not be null");
-        List<String> content = new ArrayList<>();
+        List<RecordedModelRequest.Field> content = new ArrayList<>();
         List<ToolDefinitionSnapshot> toolDefinitions = new ArrayList<>();
         List<ToolControlFieldSnapshot> toolControlFields = new ArrayList<>();
         if (prompt.getOptions() instanceof ToolCallingChatOptions toolOptions
@@ -141,11 +148,13 @@ public final class PrivacyTestProbe implements AutoCloseable {
             }
         }
         for (Message message : prompt.getInstructions()) {
-            addIfPresent(content, message.getText());
+            MessageType role = message.getMessageType();
+            String messageLabel = role == null ? "message" : role.getValue() + " message";
+            addField(content, messageLabel, message.getText());
             if (message instanceof AssistantMessage assistantMessage) {
                 addSupportedReasoningContent(content, assistantMessage);
                 assistantMessage.getToolCalls().forEach(toolCall -> {
-                    addIfPresent(content, toolCall.arguments());
+                    addField(content, "tool call arguments", toolCall.arguments());
                     toolControlFields.add(new ToolControlFieldSnapshot(
                             ToolControlFieldSnapshot.Source.ASSISTANT_TOOL_CALL,
                             toolCall.id(),
@@ -156,7 +165,7 @@ public final class PrivacyTestProbe implements AutoCloseable {
             }
             if (message instanceof ToolResponseMessage toolResponseMessage) {
                 toolResponseMessage.getResponses().forEach(toolResponse -> {
-                    addIfPresent(content, toolResponse.responseData());
+                    addField(content, "tool response data", toolResponse.responseData());
                     toolControlFields.add(new ToolControlFieldSnapshot(
                             ToolControlFieldSnapshot.Source.TOOL_RESPONSE,
                             toolResponse.id(),
@@ -168,7 +177,7 @@ public final class PrivacyTestProbe implements AutoCloseable {
         }
         synchronized (this.lifecycleLock) {
             if (!this.closed) {
-                this.modelRequests.add(new ModelRequestSnapshot(
+                this.modelRequests.add(RecordedModelRequest.of(
                         invocation,
                         content,
                         toolDefinitions,
@@ -178,14 +187,8 @@ public final class PrivacyTestProbe implements AutoCloseable {
         }
     }
 
-    private static void addIfPresent(List<String> content, String value) {
-        if (value != null) {
-            content.add(value);
-        }
-    }
-
     private static void addSupportedReasoningContent(
-            List<String> content,
+            List<RecordedModelRequest.Field> content,
             AssistantMessage assistantMessage
     ) {
         Map<String, Object> metadata = assistantMessage.getMetadata();
@@ -199,7 +202,7 @@ public final class PrivacyTestProbe implements AutoCloseable {
                     .getMethod("getReasoningContent")
                     .invoke(assistantMessage);
             if (reasoningContent instanceof String text) {
-                content.add(text);
+                addField(content, "assistant reasoning content", text);
             }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException(
@@ -210,13 +213,13 @@ public final class PrivacyTestProbe implements AutoCloseable {
     }
 
     private static void addStringMetadata(
-            List<String> content,
+            List<RecordedModelRequest.Field> content,
             Map<String, Object> metadata,
             String key
     ) {
         Object value = metadata.get(key);
         if (value instanceof String text) {
-            content.add(text);
+            addField(content, "assistant reasoning content", text);
         }
     }
 

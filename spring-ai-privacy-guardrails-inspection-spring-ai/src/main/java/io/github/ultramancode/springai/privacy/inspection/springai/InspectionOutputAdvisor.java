@@ -152,8 +152,12 @@ public final class InspectionOutputAdvisor implements CallAdvisor, StreamAdvisor
 
     @Override
     public Flux<ChatClientResponse> adviseStream(ChatClientRequest chatClientRequest, StreamAdvisorChain streamAdvisorChain) {
-        return Flux.defer(() -> {
+        return Flux.deferContextual(contextView -> {
             validateChain(streamAdvisorChain.getStreamAdvisors());
+            // Collection, the timeout and inspection run on other threads. Restore this advisor's observation
+            // there so that inspector observations and failure reports are recorded under it.
+            Observation advisorObservation =
+                    contextView.getOrDefault(ObservationThreadLocalAccessor.KEY, Observation.NOOP);
             InspectionOutputBuffer inspectionOutputBuffer = new InspectionOutputBuffer(inspectionLimits, maxFrames);
             ChatClientRequest inspectionContextRequest = OutputResponseContext.requestInspectionContext(chatClientRequest, simplifyPiiTokens);
             Mono<InspectionOutputBuffer> collectedOutput = streamAdvisorChain
@@ -162,21 +166,25 @@ public final class InspectionOutputAdvisor implements CallAdvisor, StreamAdvisor
                     try {
                         inspectionOutputBuffer.accept(chatClientResponse);
                     } catch (RuntimeException ex) {
-                        throw inspectionEnforcement.failure(ex,
-                            new InspectionExecution(InspectionExecution.Phase.FINAL_OUTPUT, true));
+                        throw streamFailure(ex, advisorObservation);
                     }
                 })
                 .then(Mono.just(inspectionOutputBuffer));
-            Mono<InspectionOutputBuffer> timeoutFailure = Mono.defer(() -> {
-                InspectionException timeoutException = new InspectionException(InspectionFailureCode.TIMEOUT);
-                return Mono.error(inspectionEnforcement.failure(timeoutException,
-                    new InspectionExecution(InspectionExecution.Phase.FINAL_OUTPUT, true)));
-            });
+            Mono<InspectionOutputBuffer> timeoutFailure = Mono.defer(() -> Mono.error(
+                    streamFailure(new InspectionException(InspectionFailureCode.TIMEOUT), advisorObservation)));
             // Mono timeout bounds total assembly time, not merely the gap between frames.
             return collectedOutput
                     .timeout(streamTimeout, timeoutFailure)
-                    .flatMapMany(buffer -> inspectAndEmit(buffer, OutputResponseContext.findUserMessage(inspectionContextRequest)));
+                    .flatMapMany(buffer -> inspectAndEmit(buffer,
+                            OutputResponseContext.findUserMessage(inspectionContextRequest), advisorObservation));
         });
+    }
+
+    private InspectionException streamFailure(RuntimeException ex, Observation advisorObservation) {
+        try (Observation.Scope ignored = advisorObservation.openScope()) {
+            return inspectionEnforcement.failure(ex,
+                    new InspectionExecution(InspectionExecution.Phase.FINAL_OUTPUT, true));
+        }
     }
 
     private List<ContentSegment> extractOutputSegments(ChatClientResponse chatClientResponse,
@@ -193,19 +201,15 @@ public final class InspectionOutputAdvisor implements CallAdvisor, StreamAdvisor
     }
 
     private Flux<ChatClientResponse> inspectAndEmit(InspectionOutputBuffer inspectionOutputBuffer,
-            OutputResponseContext.UserMessageContext userMessageContext) {
-        Mono<List<ChatClientResponse>> inspectedFrames = Mono.deferContextual(contextView -> Mono.fromCallable(() -> {
-            // Inspection runs on a worker thread. Restore this advisor's observation as the current
-            // observation so that inspector observations are recorded under it.
-            Observation advisorObservation = contextView.getOrDefault(ObservationThreadLocalAccessor.KEY, null);
-            try (Observation.Scope ignored = advisorObservation != null ? advisorObservation.openScope()
-                    : Observation.Scope.NOOP) {
+            OutputResponseContext.UserMessageContext userMessageContext, Observation advisorObservation) {
+        Mono<List<ChatClientResponse>> inspectedFrames = Mono.fromCallable(() -> {
+            try (Observation.Scope ignored = advisorObservation.openScope()) {
                 Map<String, String> simplifiedTextsByOriginalText =
                         inspectionOutputBuffer.collectSimplifiedTextsByOriginalText();
                 inspectOutput(inspectionOutputBuffer::buildSegments, userMessageContext, simplifiedTextsByOriginalText, true);
                 return inspectionOutputBuffer.framesWithoutPrivacyTracking();
             }
-        }));
+        });
         return inspectedFrames
                 .subscribeOn(Schedulers.boundedElastic())
                 .flatMapMany(Flux::fromIterable);

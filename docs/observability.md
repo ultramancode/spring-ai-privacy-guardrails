@@ -58,6 +58,44 @@ See the following guides for Observer registration examples:
 - [Privacy runtime observation](privacy.md#privacy-safe-runtime-observation)
 - [Inspection observability](inspection.md#observability)
 
+### Relate Events to a Request
+
+Observer events do not say which request they came from.
+Instead, the library runs observers, tool authorization policies and tools under the Micrometer observation
+of the code that calls the ChatClient, including streaming calls.
+Reactor's automatic context propagation is not required.
+
+In a Spring MVC application with Actuator, Spring opens an `http.server.requests` observation for each
+HTTP request, so no extra code is needed.
+Otherwise, to relate events to a request, open an observation for each request.
+A blocking call uses the current observation, and a streaming call uses the observation in its Reactor context:
+
+```java
+// Blocking call
+String answer = Observation.createNotStarted("support.request", observationRegistry)
+        .observe(() -> chatClient.prompt(question).call().content());
+
+// Streaming call
+Observation request = Observation.start("support.request", observationRegistry);
+Flux<String> stream = chatClient.prompt(question).stream().content()
+        .doFinally(signal -> request.stop())
+        .contextWrite(context -> context.put(ObservationThreadLocalAccessor.KEY, request));
+```
+
+Inside these callbacks, `observationRegistry.getCurrentObservation()` can be a child observation,
+such as an advisor or a tool call.
+Follow `getContextView().getParentObservation()` up to reach the request observation.
+If you need application data such as a user ID, create the request observation with your own
+`Observation.Context` that holds the data.
+
+The ChatClient and its `ToolCallingManager` must use the same `ObservationRegistry`.
+The starters use the application's `ObservationRegistry` bean for both.
+For explicit factory configuration, pass the same registry to `observationRegistry(...)` on
+`GuardrailsChatClientFactory.builder()` and `ToolCallingManager.builder()`.
+
+With Spring AI 2.0.0, callbacks that run during a tool call of a blocking call are not linked to the request.
+Spring AI 2.0.1 fixes this.
+
 ## Inspector Observations
 
 Each inspector execution is reported as a Micrometer `Observation` named `spring.ai.inspector`.

@@ -8,7 +8,7 @@ description: >-
 [English](../observability.md) | **한국어**
 
 <!-- i18n-source: docs/observability.md -->
-<!-- i18n-source-sha256: 2adf2347938fae39bd18abae2899fd1f842bfa80579927c44d2dc7958e9dc558 -->
+<!-- i18n-source-sha256: 7934687dfd374a7b7fd3cb5d1364b7f882eaa838a2545c26488e174158a8affb -->
 
 앱은 Observer로 개인정보 보호가 실행된 경계와 콘텐츠 검사 판정을 기록할 수 있습니다.
 검사기 관측으로는 검사기마다 걸린 시간을 확인할 수 있습니다.
@@ -60,6 +60,40 @@ Observer 등록 예제는 다음 문서를 참고하세요.
 
 - [개인정보 보호 런타임 관측](privacy.md#개인정보-보호-런타임-관측)
 - [검사 결과 기록](inspection.md#검사-결과-기록)
+
+### 이벤트를 요청과 연결
+
+Observer가 받는 이벤트에는 어느 요청에서 나왔는지가 없습니다.
+대신 라이브러리는 Observer, 도구 권한 정책, 도구를 ChatClient를 호출한 쪽의 Micrometer observation 아래에서 실행합니다.
+스트리밍 호출도 마찬가지이고, Reactor의 자동 문맥 전파는 필요 없습니다.
+
+Actuator를 쓰는 Spring MVC 앱은 Spring이 HTTP 요청마다 `http.server.requests` observation을 열기 때문에 추가 코드가 필요 없습니다.
+그 밖의 앱에서 이벤트를 요청과 연결하려면 요청마다 observation을 엽니다.
+일반 호출은 현재 observation을, 스트리밍 호출은 Reactor context에 담긴 observation을 따릅니다.
+
+```java
+// 일반 호출
+String answer = Observation.createNotStarted("support.request", observationRegistry)
+        .observe(() -> chatClient.prompt(question).call().content());
+
+// 스트리밍 호출
+Observation request = Observation.start("support.request", observationRegistry);
+Flux<String> stream = chatClient.prompt(question).stream().content()
+        .doFinally(signal -> request.stop())
+        .contextWrite(context -> context.put(ObservationThreadLocalAccessor.KEY, request));
+```
+
+이 콜백 안에서 `observationRegistry.getCurrentObservation()`은 advisor나 도구 호출처럼 요청 아래 단계의 observation일 수 있습니다.
+`getContextView().getParentObservation()`을 따라 올라가면 요청 observation에 닿습니다.
+사용자 ID 같은 앱 데이터가 필요하면, 요청 observation을 만들 때 그 데이터를 담은 `Observation.Context`를 직접 만들어 넘깁니다.
+
+ChatClient와 그 `ToolCallingManager`는 같은 `ObservationRegistry`를 써야 합니다.
+스타터는 둘 다 앱의 `ObservationRegistry` 빈을 사용합니다.
+팩토리를 직접 구성하면 `GuardrailsChatClientFactory.builder()`와 `ToolCallingManager.builder()`의
+`observationRegistry(...)`에 같은 registry를 넘깁니다.
+
+Spring AI 2.0.0에서는 일반 호출의 도구 호출 중에 실행되는 콜백이 요청과 연결되지 않습니다.
+Spring AI 2.0.1에서 고쳐졌습니다.
 
 ## 검사기 관측
 

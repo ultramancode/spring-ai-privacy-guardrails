@@ -3,7 +3,12 @@ package io.github.ultramancode.springai.privacy.springai;
 import io.github.ultramancode.springai.privacy.core.PrivacyContextHandle;
 import io.github.ultramancode.springai.privacy.core.PrivacyService;
 import io.github.ultramancode.springai.privacy.core.PrivacySession;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
+import io.micrometer.observation.contextpropagation.ObservationThreadLocalAccessor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -16,6 +21,7 @@ import org.springframework.ai.model.tool.ToolExecutionResult;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import reactor.core.publisher.Flux;
+import reactor.core.scheduler.Schedulers;
 
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
@@ -324,6 +330,49 @@ class PrivacyEnforcementObserverTest {
                 PrivacyEnforcementBoundary.APPLICATION_OUTPUT,
                 PrivacyEnforcementOutcome.BLOCKED
         ));
+    }
+
+    // PROTECTED is reported after the response is protected. BLOCKED is reported during protection,
+    // before the safe exception escapes.
+    @ParameterizedTest
+    @CsvSource({"TOKENIZE, PROTECTED", "BLOCK, BLOCKED"})
+    void streamingApplicationOutputReportsUnderTheObservationOfTheReactorContext(
+            PrivacyOutputAction action,
+            PrivacyEnforcementOutcome outcome
+    ) {
+        ObservationRegistry registry = ObservationRegistry.create();
+        registry.observationConfig().observationHandler(context -> true);
+        Observation caller = Observation.start("caller", registry);
+        PrivacyService service = TestPrivacyServices.privacyService();
+        List<PrivacyEnforcementOutcome> outcomes = new ArrayList<>();
+        List<Observation> currentObservations = new ArrayList<>();
+        PrivacyOutputAdvisor outputBoundary = TestPrivacyAdvisors.output(
+                service,
+                action,
+                "blocked",
+                PrivacyResponseInspectionLimits.defaults(),
+                event -> {
+                    outcomes.add(event.outcome());
+                    currentObservations.add(registry.getCurrentObservation());
+                }
+        );
+
+        // The provider completes on another thread, where the caller's observation is not current.
+        try (PrivacySession session = service.openSession()) {
+            outputBoundary.protectAtApplicationBoundary(
+                            session.handle(),
+                            Flux.just(response("Alice")).publishOn(Schedulers.parallel())
+                    )
+                    .contextWrite(context -> context.put(ObservationThreadLocalAccessor.KEY, caller))
+                    .onErrorComplete(PrivacyOutputBlockedException.class)
+                    .collectList()
+                    .block();
+        } finally {
+            caller.stop();
+        }
+
+        assertThat(outcomes).containsExactly(outcome);
+        assertThat(currentObservations).containsExactly(caller);
     }
 
     @Test

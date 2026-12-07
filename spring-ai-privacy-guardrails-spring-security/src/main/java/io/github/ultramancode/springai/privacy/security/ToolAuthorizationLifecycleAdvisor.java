@@ -1,5 +1,7 @@
 package io.github.ultramancode.springai.privacy.security;
 
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.contextpropagation.ObservationThreadLocalAccessor;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
@@ -23,8 +25,9 @@ import java.util.Objects;
 
 /**
  * Owns the lifecycle of request-scoped tool-authorization state. It captures the request
- * {@link Authentication} and initial tool callbacks in an internal registry, attaches only an
- * opaque handle to Spring AI tool options, and removes the state when the advised call terminates.
+ * {@link Authentication}, the streaming caller's observation and initial tool callbacks in an
+ * internal registry, attaches only an opaque handle to Spring AI tool options, and removes the
+ * state when the advised call terminates.
  */
 final class ToolAuthorizationLifecycleAdvisor implements CallAdvisor, StreamAdvisor {
 
@@ -77,17 +80,20 @@ final class ToolAuthorizationLifecycleAdvisor implements CallAdvisor, StreamAdvi
             return chain.nextStream(request);
         }
         Authentication fallbackAuthentication = currentAuthentication();
-        return resolveStreamAuthentication(fallbackAuthentication)
+        // Streamed tool calls are authorized on a worker thread. The session keeps this request's
+        // observation so that those decisions are reported under it.
+        return Flux.deferContextual(contextView -> resolveStreamAuthentication(fallbackAuthentication)
                 .flatMapMany(authentication -> Flux.using(
                         () -> this.sessionRegistry.openSession(
                                 authentication,
+                                contextView.getOrDefault(ObservationThreadLocalAccessor.KEY, Observation.NOOP),
                                 initialToolCallbacks
                         ),
                         session -> chain.nextStream(
                                 attachAuthorizationSessionHandle(request, session.handle())
                         ),
                         ToolAuthorizationSession::close
-                ));
+                )));
     }
 
     private static Mono<Authentication> resolveStreamAuthentication(Authentication fallbackAuthentication) {

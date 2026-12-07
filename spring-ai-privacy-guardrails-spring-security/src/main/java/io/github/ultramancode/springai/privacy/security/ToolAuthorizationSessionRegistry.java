@@ -1,6 +1,7 @@
 package io.github.ultramancode.springai.privacy.security;
 
 import io.github.ultramancode.springai.privacy.boundary.SpringAiToolSearchSupport;
+import io.micrometer.observation.Observation;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.security.core.Authentication;
@@ -14,8 +15,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 /**
- * Stores request {@link Authentication}, initial callback identities, and exposed tool-definition
- * names in an internal registry. Only an opaque handle is attached to Spring AI tool options.
+ * Stores request {@link Authentication}, the streaming caller's observation, initial callback identities,
+ * and exposed tool-definition names in an internal registry. Only an opaque handle is attached to
+ * Spring AI tool options.
  */
 final class ToolAuthorizationSessionRegistry {
 
@@ -29,8 +31,21 @@ final class ToolAuthorizationSessionRegistry {
             Authentication authentication,
             List<ToolCallback> initialToolCallbacks
     ) {
+        return openSession(authentication, Observation.NOOP, initialToolCallbacks);
+    }
+
+    /**
+     * @param callerObservation the streaming caller's observation, restored when execution is authorized
+     *         on a worker thread, or {@link Observation#NOOP} when authorization runs on the caller's thread
+     */
+    ToolAuthorizationSession openSession(
+            Authentication authentication,
+            Observation callerObservation,
+            List<ToolCallback> initialToolCallbacks
+    ) {
         Objects.requireNonNull(authentication, "authentication must not be null");
-        SessionState sessionState = new SessionState(authentication, initialToolCallbacks);
+        Objects.requireNonNull(callerObservation, "callerObservation must not be null");
+        SessionState sessionState = new SessionState(authentication, callerObservation, initialToolCallbacks);
         ToolAuthorizationSessionHandle handle = new ToolAuthorizationSessionHandle();
         this.sessions.put(handle, sessionState);
         return new ToolAuthorizationSession(this, handle);
@@ -61,15 +76,18 @@ final class ToolAuthorizationSessionRegistry {
     static final class SessionState {
 
         private final Authentication authentication;
+        private final Observation callerObservation;
         private final Map<String, ToolCallback> initialCallbacksByName;
         private final Set<String> exposedToolDefinitionNames = ConcurrentHashMap.newKeySet();
         private volatile ToolCallback toolSearchToolCallback;
 
         private SessionState(
                 Authentication authentication,
+                Observation callerObservation,
                 List<ToolCallback> initialToolCallbacks
         ) {
             this.authentication = authentication;
+            this.callerObservation = callerObservation;
             Objects.requireNonNull(
                     initialToolCallbacks,
                     "initialToolCallbacks must not be null"
@@ -95,6 +113,10 @@ final class ToolAuthorizationSessionRegistry {
 
         Authentication authentication() {
             return this.authentication;
+        }
+
+        Observation callerObservation() {
+            return this.callerObservation;
         }
 
         ToolCallback requireStableCallback(

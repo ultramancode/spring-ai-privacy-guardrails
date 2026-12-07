@@ -8,6 +8,7 @@ import io.github.ultramancode.springai.privacy.inspection.core.InspectionFailure
 import io.github.ultramancode.springai.privacy.inspection.core.InspectionFinding;
 import io.github.ultramancode.springai.privacy.inspection.core.InspectionLimits;
 import io.github.ultramancode.springai.privacy.inspection.core.InspectionPolicy;
+import io.github.ultramancode.springai.privacy.inspection.core.InspectionReport;
 import io.github.ultramancode.springai.privacy.inspection.core.InspectionRequest;
 import io.github.ultramancode.springai.privacy.inspection.core.InspectionResult;
 import io.github.ultramancode.springai.privacy.inspection.core.InspectionService;
@@ -19,9 +20,16 @@ import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.observation.AdvisorObservationContext;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.Prompt;
+import reactor.core.publisher.Flux;
 
 import java.time.Duration;
 import java.util.List;
@@ -149,16 +157,70 @@ class InspectorObservationTest {
     }
 
     private ChatClient chatClient(InspectionService inspectionService) {
-        ChatClient.Builder builder = ChatClient.builder(
-                new InspectionTestSupport.RecordingChatModel(), observationRegistry, null, null);
+        return chatClient(new InspectionTestSupport.RecordingChatModel(), inspectionService, InspectionObserver.noop(),
+                InspectionOutputAdvisor.DEFAULT_MAX_FRAMES, InspectionOutputAdvisor.DEFAULT_STREAM_TIMEOUT);
+    }
+
+    private ChatClient chatClient(ChatModel chatModel, InspectionService inspectionService,
+            InspectionObserver inspectionObserver, int maxFrames, Duration streamTimeout) {
+        ChatClient.Builder builder = ChatClient.builder(chatModel, observationRegistry, null, null);
         InspectionOutputAdvisor outputAdvisor = new InspectionOutputAdvisor(inspectionService, InspectionLimits.defaults(),
-                InspectionObserver.noop(), InspectionOutputAdvisor.DEFAULT_MAX_FRAMES,
-                InspectionOutputAdvisor.DEFAULT_STREAM_TIMEOUT, observationRegistry, null);
+                inspectionObserver, maxFrames, streamTimeout, observationRegistry, null);
         new InspectionChatClientConfigurer(inspectionService, InspectionLimits.defaults(),
-                PrivacyProcessingStatusResolver.unknown(), InspectionObserver.noop(), observationRegistry, null)
+                PrivacyProcessingStatusResolver.unknown(), inspectionObserver, observationRegistry, null)
                 .withOutputInspection(outputAdvisor)
                 .configure(builder);
         return builder.build();
+    }
+
+    // Responses are collected on the thread that emits them, and the timeout fires on a timer thread.
+    // Neither thread has the output advisor's observation as the current observation.
+    @ParameterizedTest
+    @EnumSource(value = InspectionFailureCode.class, names = {"LIMIT_EXCEEDED", "TIMEOUT"})
+    void reportsStreamingOutputCollectionFailuresUnderTheOutputAdvisor(InspectionFailureCode failureCode) {
+        List<Observation> currentObservations = new CopyOnWriteArrayList<>();
+        InspectionObserver inspectionObserver = new InspectionObserver() {
+            @Override
+            public void onInspection(InspectionReport inspectionReport, InspectionExecution inspectionExecution) {
+            }
+
+            @Override
+            public void onFailure(InspectionException inspectionFailure, InspectionExecution inspectionExecution) {
+                currentObservations.add(observationRegistry.getCurrentObservation());
+            }
+        };
+        // Two responses exceed a one-frame limit. A stream that never completes exceeds the timeout.
+        Flux<ChatResponse> modelResponses = failureCode == InspectionFailureCode.TIMEOUT
+                ? Flux.never()
+                : Flux.just(response("first"), response("second"));
+        ChatModel chatModel = new ChatModel() {
+            @Override
+            public ChatResponse call(Prompt prompt) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public Flux<ChatResponse> stream(Prompt prompt) {
+                return modelResponses;
+            }
+        };
+        ChatClient chatClient = chatClient(chatModel,
+                new InspectionService(List.of(allowingInspector("allow-all"))), inspectionObserver,
+                1, Duration.ofMillis(200));
+
+        assertThatThrownBy(() -> chatClient.prompt("private prompt").stream().content().collectList()
+                .block(TEST_TIMEOUT))
+                .isInstanceOfSatisfying(InspectionException.class,
+                        failure -> assertThat(failure.code()).isEqualTo(failureCode));
+
+        assertThat(currentObservations).singleElement()
+                .isNotNull()
+                .extracting(observation -> ((AdvisorObservationContext) observation.getContextView()).getAdvisorName())
+                .isEqualTo("InspectionOutputAdvisor");
+    }
+
+    private static ChatResponse response(String text) {
+        return new ChatResponse(List.of(new Generation(new AssistantMessage(text))));
     }
 
     private static ContentInspector allowingInspector(String inspectorId) {

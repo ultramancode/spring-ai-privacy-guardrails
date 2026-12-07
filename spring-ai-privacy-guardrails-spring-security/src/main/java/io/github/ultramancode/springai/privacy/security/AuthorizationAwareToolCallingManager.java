@@ -1,5 +1,6 @@
 package io.github.ultramancode.springai.privacy.security;
 
+import io.micrometer.observation.Observation;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -114,11 +115,15 @@ final class AuthorizationAwareToolCallingManager implements ToolCallingManager {
             if (sessionState.isToolSearchToolCallback(callback)) {
                 continue;
             }
-            requireExecutionAuthorization(
-                    this.authorizationManager,
-                    sessionState,
-                    callback.getToolDefinition()
-            );
+            // Streamed tool calls run on a worker thread. Restore the caller's observation
+            // so that this decision is reported under its request.
+            try (Observation.Scope ignored = sessionState.callerObservation().openScope()) {
+                requireExecutionAuthorization(
+                        this.authorizationManager,
+                        sessionState,
+                        callback.getToolDefinition()
+                );
+            }
         }
 
         // Preserve Spring AI's pinned Tool Search tool callback. Business callbacks are

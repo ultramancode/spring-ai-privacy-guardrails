@@ -6,6 +6,8 @@ import io.github.ultramancode.springai.privacy.core.PrivacyFailureCode;
 import io.github.ultramancode.springai.privacy.core.PrivacyGuardrailException;
 import io.github.ultramancode.springai.privacy.core.PrivacyPhase;
 import io.github.ultramancode.springai.privacy.core.PrivacyService;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.contextpropagation.ObservationThreadLocalAccessor;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
@@ -256,9 +258,13 @@ public final class PrivacyOutputAdvisor implements CallAdvisor, StreamAdvisor {
             Flux<ChatClientResponse> responses
     ) {
         Objects.requireNonNull(responses, "responses must not be null");
-        return Flux.defer(() -> {
+        return Flux.deferContextual(contextView -> {
             PrivacyResponseInspectionGuard inspectionGuard =
                     new PrivacyResponseInspectionGuard(this.responseInspectionLimits);
+            // The stream may complete on another thread, where the caller's observation is not current.
+            // Take it from the Reactor context so that the output event can still be reported under it.
+            Observation callerObservation =
+                    contextView.getOrDefault(ObservationThreadLocalAccessor.KEY, Observation.NOOP);
             return responses
                     .timeout(
                             this.responseInspectionLimits.streamIdleTimeout(),
@@ -269,23 +275,32 @@ public final class PrivacyOutputAdvisor implements CallAdvisor, StreamAdvisor {
                         return response;
                     })
                     .collectList()
-                    .map(buffered -> PrivacyBufferedStreamTransformer.transform(
-                            buffered,
-                            (message, metadata) -> protectMessage(
-                                    handle,
-                                    message,
-                                    isReturnDirect(metadata)
-                            ),
-                            metadata -> PrivacyProviderTextMetadataTransformer.transformGenerationMetadata(
-                                    metadata,
-                                    text -> protectText(handle, text, isReturnDirect(metadata))
-                            )
-                    ))
-                    .doOnNext(ignored -> notifyApplicationOutput(
-                            PrivacyEnforcementOutcome.PROTECTED
-                    ))
+                    .map(buffered -> protectBufferedResponses(handle, buffered, callerObservation))
                     .flatMapMany(Flux::fromIterable);
         });
+    }
+
+    private List<ChatClientResponse> protectBufferedResponses(
+            PrivacyContextHandle handle,
+            List<ChatClientResponse> buffered,
+            Observation callerObservation
+    ) {
+        try (Observation.Scope ignored = callerObservation.openScope()) {
+            List<ChatClientResponse> protectedResponses = PrivacyBufferedStreamTransformer.transform(
+                    buffered,
+                    (message, metadata) -> protectMessage(
+                            handle,
+                            message,
+                            isReturnDirect(metadata)
+                    ),
+                    metadata -> PrivacyProviderTextMetadataTransformer.transformGenerationMetadata(
+                            metadata,
+                            text -> protectText(handle, text, isReturnDirect(metadata))
+                    )
+            );
+            notifyApplicationOutput(PrivacyEnforcementOutcome.PROTECTED);
+            return protectedResponses;
+        }
     }
 
     private static boolean isReturnDirect(ChatGenerationMetadata metadata) {

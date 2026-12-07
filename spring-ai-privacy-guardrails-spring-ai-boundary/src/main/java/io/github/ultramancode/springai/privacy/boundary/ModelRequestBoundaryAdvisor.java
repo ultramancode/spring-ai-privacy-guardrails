@@ -51,29 +51,32 @@ final class ModelRequestBoundaryAdvisor implements CallAdvisor, StreamAdvisor {
 
     @Override
     public Flux<ChatClientResponse> adviseStream(ChatClientRequest request, StreamAdvisorChain chain) {
-        if (!plan.hasInspection()) {
-            return Flux.defer(() -> {
-                validateAdvisorChain(chain.getStreamAdvisors(), true);
-                return chain.nextStream(plan.prepare(request, true));
-            });
+        // A streamed request is prepared on the subscribing thread or a worker thread, where this advisor's
+        // observation is not current. Restore it so that events and observations created during preparation
+        // are recorded under it.
+        return Flux.deferContextual(contextView -> {
+            Observation advisorObservation =
+                    contextView.getOrDefault(ObservationThreadLocalAccessor.KEY, Observation.NOOP);
+            if (!plan.hasInspection()) {
+                return chain.nextStream(prepareStream(request, chain, advisorObservation));
+            }
+            // Schedule request preparation per subscription for blocking inspection.
+            // Cancellation requests interruption. Inspectors must cooperate to stop promptly.
+            return Mono.fromCallable(() -> prepareStream(request, chain, advisorObservation))
+                    .subscribeOn(Schedulers.boundedElastic())
+                    .flatMapMany(prepared -> {
+                        checkInterrupted();
+                        return chain.nextStream(prepared);
+                    });
+        });
+    }
+
+    private ChatClientRequest prepareStream(ChatClientRequest request, StreamAdvisorChain chain,
+            Observation advisorObservation) {
+        try (Observation.Scope ignored = advisorObservation.openScope()) {
+            validateAdvisorChain(chain.getStreamAdvisors(), true);
+            return plan.prepare(request, true);
         }
-        // Schedule request preparation per subscription for blocking inspection.
-        // Cancellation requests interruption. Inspectors must cooperate to stop promptly.
-        // The worker thread restores this advisor's observation so that observations created
-        // during preparation are recorded under it.
-        return Mono.deferContextual(contextView -> Mono.fromCallable(() -> {
-                    Observation advisorObservation = contextView.getOrDefault(ObservationThreadLocalAccessor.KEY, null);
-                    try (Observation.Scope ignored = advisorObservation != null ? advisorObservation.openScope()
-                            : Observation.Scope.NOOP) {
-                        validateAdvisorChain(chain.getStreamAdvisors(), true);
-                        return plan.prepare(request, true);
-                    }
-                }))
-                .subscribeOn(Schedulers.boundedElastic())
-                .flatMapMany(prepared -> {
-                    checkInterrupted();
-                    return chain.nextStream(prepared);
-                });
     }
 
     void validateAdvisorChain(List<? extends Advisor> advisors, boolean warnAboutAdvisorsAfterBoundary) {

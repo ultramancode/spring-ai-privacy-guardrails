@@ -7,7 +7,7 @@
 [English](README.md) | [한국어](README.ko.md) | [문서](https://ultramancode.github.io/spring-ai-privacy-guardrails/ko/)
 
 <!-- i18n-source: README.md -->
-<!-- i18n-source-sha256: 57390105d14a16a160068f209b592af0599cf0198b051465c8807c72c1232966 -->
+<!-- i18n-source-sha256: 82ac9204618686f1075d2472bc7fdb7db5fbe388b40a2438111ab7866a4c1ed3 -->
 
 **애플리케이션에 개인정보 보호, 도구 권한 제어, 콘텐츠 검사를 적용합니다.**
 
@@ -76,7 +76,7 @@ Java 17 이상, Spring AI 2.0.0 이상, Spring Boot 4.0.0 이상을 사용합니
 
 ```gradle
 dependencies {
-    implementation "io.github.ultramancode:spring-ai-privacy-guardrails-chat-client-spring-boot-starter:0.5.0"
+    implementation "io.github.ultramancode:spring-ai-privacy-guardrails-chat-client-spring-boot-starter:0.6.0"
 }
 ```
 

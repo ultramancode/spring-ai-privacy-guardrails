@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.6.0]
+
+This release adds per-tool policy builders and inspector observations, and changes the opaque token format so that models copy tokens into tool calls more accurately.
+
+### Added
+
+- Added `ToolAuthorizationPolicy` to give each tool its own authorization rule.
+- Added `ToolDisclosurePolicy.builder()` to list the entity types each tool may receive as original values.
+- Added a Micrometer observation named `spring.ai.inspector` for each inspector execution, with the inspector ID, phase, decision and failure code.
+- Added `OpaquePiiTokenFormat.pattern()` to match the opaque tokens of every entity type.
+- Added a startup warning when registered `PiiRule` beans do not run because `spring.ai.privacy.rules.enabled` is not set.
+
+### Changed
+
+- Changed the opaque token format from `[PII_EMAIL_ADDRESS_1:<nonce>]` to `PII-EMAIL_ADDRESS_1-<nonce>`.
+- Ran registered `PiiRule` beans without requiring their IDs in `spring.ai.privacy.rules.include` when `spring.ai.privacy.rules.enabled=true`.
+- Ran streaming guardrail callbacks under the caller's Micrometer observation, so observers, tool authorization policies and tools can find the request from the current observation. Reactor's automatic context propagation is not required.
+- Reported the request number and field in the failure message of `PrivacyTestProbeAssert.modelRequestsDoNotContainRawValues(...)`.
+
+### Documentation
+
+- Added "Relate Events to a Request" to the observability guide.
+
+### Compatibility
+
+- Removed `ToolDisclosurePolicy.allowEntityTypesByToolName(...)`. Replace `allowEntityTypesByToolName(Map.of("sendEmail", List.of("EMAIL_ADDRESS")))` with `ToolDisclosurePolicy.builder().tool("sendEmail", "EMAIL_ADDRESS").build()`. ([#90](https://github.com/ultramancode/spring-ai-privacy-guardrails/pull/90))
+- Code that finds tokens with its own regular expression must follow the new token format. Use `OpaquePiiTokenFormat.pattern()` or `patternForEntityType(...)` instead. ([#84](https://github.com/ultramancode/spring-ai-privacy-guardrails/pull/84))
+- Applications that registered a `PiiRule` bean without selecting it now run that rule. Add its ID to `spring.ai.privacy.rules.exclude` to keep it off. ([#86](https://github.com/ultramancode/spring-ai-privacy-guardrails/pull/86))
+- Removed `PrivacySecurityChatClientFactory` and its auto-configuration. Use `GuardrailsChatClientFactory` instead. ([#82](https://github.com/ultramancode/spring-ai-privacy-guardrails/pull/82))
+- Made the `PrivacyOutputAdvisor` constructors package-private. Configure output protection through `PrivacyChatClientConfigurer` or `GuardrailsPolicy`, and create a separate client for requests that need different output protection. ([#78](https://github.com/ultramancode/spring-ai-privacy-guardrails/pull/78))
+- Removed `PrivacyChatClientConfigurer.apply(int)`, and the configurer no longer implements `IntFunction`. Use `forToolAdvisorOrder(int)`, or `privacy::forToolAdvisorOrder` where an `IntFunction` is required. ([#82](https://github.com/ultramancode/spring-ai-privacy-guardrails/pull/82))
+
 ## [0.5.0]
 
 This release expands the built-in PII rules and adds excluded values, simplified tokens in final responses and user question context for output inspection.

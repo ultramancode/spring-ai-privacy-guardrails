@@ -8,7 +8,7 @@ description: >-
 [English](../privacy.md) | **한국어**
 
 <!-- i18n-source: docs/privacy.md -->
-<!-- i18n-source-sha256: a00531c3abfb8a61da177e86ba9f9f608484efa024aa7a5927dd1776710e2457 -->
+<!-- i18n-source-sha256: 5d60bbc1d1af5371171f76e4024d6e2e762d1659300fd75f170046e21ed8ffc5 -->
 
 개인정보 보호는 탐지된 개인정보를 요청별 불투명 토큰으로 바꾸어 모델에 전달합니다.
 도구에는 정책이 허용한 원문만 공개하고, 도구 결과도 모델이나 애플리케이션에
@@ -435,7 +435,7 @@ Presidio는 분석할 원문 텍스트를 설정한 Presidio 서버로 전송합
 Gradle:
 
 ```gradle
-implementation "io.github.ultramancode:spring-ai-privacy-guardrails-presidio-spring-boot-starter:0.5.0"
+implementation "io.github.ultramancode:spring-ai-privacy-guardrails-presidio-spring-boot-starter:0.6.0"
 ```
 
 Maven:
@@ -444,7 +444,7 @@ Maven:
 <dependency>
     <groupId>io.github.ultramancode</groupId>
     <artifactId>spring-ai-privacy-guardrails-presidio-spring-boot-starter</artifactId>
-    <version>0.5.0</version>
+    <version>0.6.0</version>
 </dependency>
 ```
 
@@ -489,7 +489,7 @@ Presidio 응답이 크기나 깊이 제한을 초과하면 `ANALYZER_RESPONSE_IN
 Spring Boot의 상태 점검 기능을 사용하는 경우 Presidio 서비스의 상태도 함께 확인할
 수 있습니다.
 
-로컬 Docker 구성은 [samples/presidio](https://github.com/ultramancode/spring-ai-privacy-guardrails/tree/v0.5.0/samples/presidio)에
+로컬 Docker 구성은 [samples/presidio](https://github.com/ultramancode/spring-ai-privacy-guardrails/tree/v0.6.0/samples/presidio)에
 있습니다.
 
 ### Presidio 신뢰도
@@ -526,7 +526,7 @@ spring:
 Gradle:
 
 ```gradle
-implementation "io.github.ultramancode:spring-ai-privacy-guardrails-opennlp-spring-boot-starter:0.5.0"
+implementation "io.github.ultramancode:spring-ai-privacy-guardrails-opennlp-spring-boot-starter:0.6.0"
 ```
 
 Maven:
@@ -535,7 +535,7 @@ Maven:
 <dependency>
     <groupId>io.github.ultramancode</groupId>
     <artifactId>spring-ai-privacy-guardrails-opennlp-spring-boot-starter</artifactId>
-    <version>0.5.0</version>
+    <version>0.6.0</version>
 </dependency>
 ```
 
@@ -560,7 +560,7 @@ spring:
 사용하는 NER 모델과 토큰화 방식이 맞지 않으면 탐지 품질이 달라질 수 있으므로 실제
 데이터에 맞게 검증해야 합니다.
 
-[실행 가능한 샘플 가이드](https://github.com/ultramancode/spring-ai-privacy-guardrails/blob/v0.5.0/samples/spring-ai-demo/README.ko.md#선택적-jvm-전용-opennlp-adapter)에서
+[실행 가능한 샘플 가이드](https://github.com/ultramancode/spring-ai-privacy-guardrails/blob/v0.6.0/samples/spring-ai-demo/README.ko.md#선택적-jvm-전용-opennlp-adapter)에서
 모델 준비, 설정 및 실제 연동 테스트 방법을 확인할 수 있습니다.
 
 ## 도구별 원문 공개
@@ -847,7 +847,7 @@ try 블록을 벗어나 세션이 닫히면 그 세션의 불투명 토큰을 �
 
 ```gradle
 dependencies {
-    testImplementation "io.github.ultramancode:spring-ai-privacy-guardrails-test:0.5.0"
+    testImplementation "io.github.ultramancode:spring-ai-privacy-guardrails-test:0.6.0"
 }
 ```
 

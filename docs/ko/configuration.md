@@ -8,7 +8,7 @@ description: >-
 [English](../configuration.md) | **한국어**
 
 <!-- i18n-source: docs/configuration.md -->
-<!-- i18n-source-sha256: a951817ed76687d6dabd9a0ca276b46de97cba5d09555c0887b5ecd44768c3f3 -->
+<!-- i18n-source-sha256: 96698789be97480355b4e29e22662d03f9ae9e2c01ac5c26d5ee258d059fa1d8 -->
 
 `GuardrailsChatClientFactory`로 클라이언트마다 개인정보 보호, 콘텐츠 검사,
 도구 권한 검사를 선택합니다. 개인정보 보호를 선택하면 Spring AI를 통해 등록한
@@ -19,7 +19,7 @@ description: >-
 Spring AI 모델 연동 모듈과 함께 클라이언트 스타터를 추가합니다.
 
 ```gradle
-implementation "io.github.ultramancode:spring-ai-privacy-guardrails-chat-client-spring-boot-starter:0.5.0"
+implementation "io.github.ultramancode:spring-ai-privacy-guardrails-chat-client-spring-boot-starter:0.6.0"
 ```
 
 Guardrails 모듈은 같은 버전을 사용하세요. 이 스타터는 개인정보 보호와 검사 연동을

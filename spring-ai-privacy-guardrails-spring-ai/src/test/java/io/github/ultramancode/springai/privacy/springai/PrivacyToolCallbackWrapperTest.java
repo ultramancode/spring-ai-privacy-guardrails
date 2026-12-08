@@ -60,7 +60,7 @@ class PrivacyToolCallbackWrapperTest {
         PrivacyToolCallbackWrapper allowedWrapper = wrap(delegate(input -> {
             allowedDelegateInput.set(input);
             return "Alice";
-        }), service, ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", Set.of("PERSON"))));
+        }), service, ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build());
         String toolInput = "{\"name\":\"Alice\"}";
         Pattern personTokenPattern = OpaquePiiTokenFormat.patternForEntityType("PERSON");
 
@@ -92,7 +92,7 @@ class PrivacyToolCallbackWrapperTest {
             PrivacyToolCallbackWrapper wrapper = wrap(
                     delegate,
                     service,
-                    ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", Set.of("PERSON")))
+                    ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build()
             );
 
             String result = wrapper.call("{\"name\":\"" + token + "\"}", toolContext(session.handle()));
@@ -182,7 +182,7 @@ class PrivacyToolCallbackWrapperTest {
                     return "ok";
                 }),
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", List.of("PHONE_NUMBER")))
+                ToolDisclosurePolicy.builder().tool("lookup", "PHONE_NUMBER").build()
         );
 
         try (PrivacySession session = service.openSession()) {
@@ -407,10 +407,7 @@ class PrivacyToolCallbackWrapperTest {
                         return "Alice " + email;
                     }),
                     service,
-                    ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of(
-                            "lookup",
-                            Set.of("EMAIL_ADDRESS")
-                    ))
+                    ToolDisclosurePolicy.builder().tool("lookup", "EMAIL_ADDRESS").build()
             );
 
             String result = wrapper.call(
@@ -446,8 +443,9 @@ class PrivacyToolCallbackWrapperTest {
             receivedInput.set(input);
             return input;
         });
-        ToolDisclosurePolicy disclosurePolicy = ToolDisclosurePolicy.allowEntityTypesByToolName(
-            Map.of("lookup", Set.of("EMAIL_ADDRESS")));
+        ToolDisclosurePolicy disclosurePolicy = ToolDisclosurePolicy.builder()
+            .tool("lookup", "EMAIL_ADDRESS")
+            .build();
         PrivacyToolCallbackWrapper wrapper = wrap(echoTool, service, disclosurePolicy);
 
         try (PrivacySession session = service.openSession()) {
@@ -516,7 +514,7 @@ class PrivacyToolCallbackWrapperTest {
                     return "ok";
                 }),
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", List.of("PHONE_NUMBER")))
+                ToolDisclosurePolicy.builder().tool("lookup", "PHONE_NUMBER").build()
         );
 
         try (PrivacySession session = service.openSession()) {
@@ -561,7 +559,7 @@ class PrivacyToolCallbackWrapperTest {
                             return "Alice found";
                         }),
                         service,
-                        ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", Set.of("PERSON")))
+                        ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build()
                 );
 
                 String result = CompletableFuture.supplyAsync(

@@ -140,8 +140,9 @@ AuthorizationManager<ToolAuthorizationContext> toolAuthorizationManager() {
 ChatClient chatClient(ChatModel chatModel, GuardrailsChatClientFactory guardrailsChatClientFactory,
         ToolCallback customerLookupToolCallback) {
     // Original PII disclosure: pass only original email addresses to customerLookup
-    ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.allowEntityTypesByToolName(
-            Map.of("customerLookup", List.of("EMAIL_ADDRESS")));
+    ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.builder()
+            .tool("customerLookup", "EMAIL_ADDRESS")
+            .build();
     GuardrailsPolicy.Privacy privacySettings = GuardrailsPolicy.Privacy.builder()
             .toolDisclosurePolicy(toolDisclosurePolicy)
             .build();
@@ -157,7 +158,7 @@ ChatClient chatClient(ChatModel chatModel, GuardrailsChatClientFactory guardrail
 ```
 
 The authorization policy checks the current user's `ADMIN` role.
-The disclosure map uses the registered tool name as its key and the list of allowed PII entity types as its value.
+The disclosure policy takes the registered tool name and the PII entity types that tool may receive as original values.
 The inspection checks depend on the selected inspectors and their configuration.
 
 Call it from an authenticated request:

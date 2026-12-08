@@ -7,8 +7,6 @@ import io.github.ultramancode.springai.privacy.springai.ToolDisclosurePolicy;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
-import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -57,8 +55,7 @@ class GuardrailsPolicyTest {
 
     @Test
     void mutatingPrivacyAndInspectionPreservesUnchangedSettings() {
-        ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.allowEntityTypesByToolName(
-            Map.of("lookup", List.of("PERSON")));
+        ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build();
         PrivacyResponseInspectionLimits responseLimits =
             new PrivacyResponseInspectionLimits(10, 200, 300, Duration.ofSeconds(4));
         InspectionLimits inspectionLimits = new InspectionLimits(5, 600, Duration.ofSeconds(7));

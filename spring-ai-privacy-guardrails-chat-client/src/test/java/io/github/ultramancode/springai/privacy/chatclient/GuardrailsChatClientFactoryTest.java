@@ -65,7 +65,6 @@ import reactor.test.StepVerifier;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -89,7 +88,7 @@ class GuardrailsChatClientFactoryTest {
         LoopModel model = new LoopModel();
         GuardrailsPolicy policy = GuardrailsPolicy.builder()
             .privacy(privacy -> privacy
-                .toolDisclosurePolicy(ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", List.of("PERSON"))))
+                .toolDisclosurePolicy(ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build())
                 .outputProtection().simplifyTokens(true).tokenize())
             .inspection(inspection -> inspection.modelRequestInspectionEnabled(false).finalOutputInspectionEnabled(true))
             .build();
@@ -160,8 +159,7 @@ class GuardrailsChatClientFactoryTest {
         GuardrailsPolicy.Builder guardrailsPolicyBuilder = GuardrailsPolicy.builder().toolAuthorization(authorizationEnabled);
         if (privacyEnabled) {
             guardrailsPolicyBuilder.privacy(privacyPolicyBuilder -> privacyPolicyBuilder
-                .toolDisclosurePolicy(ToolDisclosurePolicy.allowEntityTypesByToolName(
-                    Map.of("lookup", List.of("PERSON"))))
+                .toolDisclosurePolicy(ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build())
                 .outputProtection().redact());
         }
         if (inspectionEnabled) {
@@ -246,7 +244,7 @@ class GuardrailsChatClientFactoryTest {
             .build();
         GuardrailsPolicy guardrailsPolicy = GuardrailsPolicy.builder()
             .privacy(privacyPolicyBuilder -> privacyPolicyBuilder.toolDisclosurePolicy(
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", List.of("PERSON")))))
+                ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build()))
             .toolAuthorization(true).build();
         LoopModel chatModel = new LoopModel();
         ChatClient chatClient = guardrailsChatClientFactory.builder(chatModel, guardrailsPolicy).defaultTools(callback).build();
@@ -348,7 +346,7 @@ class GuardrailsChatClientFactoryTest {
     void explicitPoliciesDoNotInheritDisclosureOrOutputSettings() {
         PrivacyService privacyService = privacyService();
         GuardrailsPolicy defaultPolicy = GuardrailsPolicy.builder().privacy(privacyPolicyBuilder -> privacyPolicyBuilder
-            .toolDisclosurePolicy(ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", List.of("PERSON"))))
+            .toolDisclosurePolicy(ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build())
             .outputProtection().redact()).build();
         GuardrailsChatClientFactory guardrailsChatClientFactory = GuardrailsChatClientFactory.builder()
             .privacyService(privacyService).defaultPolicy(defaultPolicy).build();
@@ -427,7 +425,7 @@ class GuardrailsChatClientFactoryTest {
         ToolCallingAdvisor.Builder<?> toolSearchAdvisorBuilder = ToolSearchToolCallingAdvisor.builder().toolIndex(toolIndex)
             .systemMessageSuffix("Search for the tool before calling it.").advisorOrder(100);
         GuardrailsPolicy guardrailsPolicy = GuardrailsPolicy.builder().privacy(privacyPolicyBuilder -> privacyPolicyBuilder
-            .toolDisclosurePolicy(ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", List.of("PERSON")))))
+            .toolDisclosurePolicy(ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build()))
             .inspection().toolAuthorization(true).build();
         GuardrailsChatClientFactory guardrailsChatClientFactory = GuardrailsChatClientFactory.builder().privacyService(privacyService)
             .inputInspectionService(inspectionService(new CopyOnWriteArrayList<>()))

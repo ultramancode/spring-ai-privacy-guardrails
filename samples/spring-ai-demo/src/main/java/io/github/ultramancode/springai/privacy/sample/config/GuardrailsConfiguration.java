@@ -9,15 +9,14 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.List;
-import java.util.Map;
-
 @Configuration(proxyBeanMethods = false)
 class GuardrailsConfiguration {
 
     @Bean
     ToolDisclosurePolicy toolDisclosurePolicy() {
-        return ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("customerLookup", List.of("CUSTOMER_ID")));
+        return ToolDisclosurePolicy.builder()
+                .tool("customerLookup", "CUSTOMER_ID")
+                .build();
     }
 
     @Bean

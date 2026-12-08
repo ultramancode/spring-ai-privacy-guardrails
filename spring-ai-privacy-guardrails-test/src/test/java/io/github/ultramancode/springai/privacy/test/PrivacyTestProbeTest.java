@@ -33,7 +33,6 @@ import reactor.core.publisher.Flux;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -53,7 +52,7 @@ class PrivacyTestProbeTest {
         PrivacyTestProbe privacyTestProbe = PrivacyTestProbe.create(privacyService);
         GuardrailsPolicy guardrailsPolicy = GuardrailsPolicy.builder()
             .privacy(privacyPolicyBuilder -> privacyPolicyBuilder.toolDisclosurePolicy(
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("customerLookup", Set.of("PERSON")))))
+                ToolDisclosurePolicy.builder().tool("customerLookup", "PERSON").build()))
             .build();
         ChatClient chatClient = GuardrailsChatClientFactory.builder().privacyService(privacyService)
             .build()

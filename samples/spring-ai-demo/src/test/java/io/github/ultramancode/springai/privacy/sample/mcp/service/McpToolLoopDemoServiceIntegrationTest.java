@@ -17,8 +17,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -89,8 +87,9 @@ class McpToolLoopDemoServiceIntegrationTest {
         @Bean
         @Primary
         ToolDisclosurePolicy testToolDisclosurePolicy() {
-            ToolDisclosurePolicy delegate = ToolDisclosurePolicy.allowEntityTypesByToolName(
-                    Map.of("customerLookup", List.of("CUSTOMER_ID")));
+            ToolDisclosurePolicy delegate = ToolDisclosurePolicy.builder()
+                    .tool("customerLookup", "CUSTOMER_ID")
+                    .build();
             return toolDefinition -> {
                 this.requestPaused.countDown();
                 try {

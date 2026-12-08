@@ -2,7 +2,7 @@ package io.github.ultramancode.springai.privacy.springai;
 
 import org.springframework.ai.tool.definition.ToolDefinition;
 
-import java.util.Collection;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -29,43 +29,67 @@ public interface ToolDisclosurePolicy {
     }
 
     /**
-     * Creates a policy that allows each named tool to receive original values
-     * of the specified entity types. Tool names are matched exactly and are case-sensitive.
-     * Every configured tool must declare at least one entity type.
-     * Omitted tools receive no original values.
+     * Starts a policy that lists the entity types each tool may receive as original values.
+     * A tool that is not listed receives no original values.
      *
-     * @param entityTypesByToolName tool names mapped to entity types they may receive as originals
-     * @return immutable exact-name disclosure policy
+     * @return builder with no tools
      */
-    static ToolDisclosurePolicy allowEntityTypesByToolName(
-            Map<String, ? extends Collection<String>> entityTypesByToolName
-    ) {
-        Objects.requireNonNull(entityTypesByToolName, "entityTypesByToolName must not be null");
-        Map<String, AllowedEntityTypes> validatedEntityTypesByToolName = new LinkedHashMap<>();
-        entityTypesByToolName.forEach((toolName, entityTypes) -> {
-            String validatedToolName = requireValidToolName(toolName);
-            AllowedEntityTypes allowedEntityTypes = AllowedEntityTypes.of(entityTypes);
-            if (allowedEntityTypes.entityTypes().isEmpty()) {
-                throw new IllegalArgumentException("tool disclosures must not contain empty entity type sets");
-            }
-            validatedEntityTypesByToolName.put(validatedToolName, allowedEntityTypes);
-        });
-        Map<String, AllowedEntityTypes> allowedEntityTypesByToolName = Map.copyOf(validatedEntityTypesByToolName);
-        return toolDefinition -> {
-            if (toolDefinition == null) {
-                return AllowedEntityTypes.none();
-            }
+    static Builder builder() {
+        return new Builder();
+    }
 
-            return allowedEntityTypesByToolName.getOrDefault(toolDefinition.name(), AllowedEntityTypes.none());
-        };
+    /** Collects the entity types each tool may receive as original values. */
+    final class Builder {
+
+        private final Map<String, AllowedEntityTypes> allowedEntityTypesByToolName = new LinkedHashMap<>();
+
+        private Builder() {
+        }
+
+        /**
+         * Lets a tool receive original values of the given entity types.
+         * To allow several entity types, list them all in one call, such as
+         * {@code tool("sendEmail", "EMAIL_ADDRESS", "PERSON")}. A tool cannot be added twice.
+         *
+         * @param toolName tool name exactly as its tool definition declares it, matched case-sensitively
+         * @param entityTypes entity types the tool may receive as original values
+         * @return this builder
+         * @throws IllegalArgumentException if the tool name is blank, contains whitespace or was already added,
+         *         or if the entity types are empty, invalid or repeated
+         */
+        public Builder tool(String toolName, String... entityTypes) {
+            String validatedToolName = requireValidToolName(toolName);
+            Objects.requireNonNull(entityTypes, "entityTypes must not be null");
+            AllowedEntityTypes allowedEntityTypes = AllowedEntityTypes.of(Arrays.asList(entityTypes));
+            if (allowedEntityTypes.entityTypes().isEmpty()) {
+                throw new IllegalArgumentException("entityTypes must not be empty");
+            }
+            if (this.allowedEntityTypesByToolName.putIfAbsent(validatedToolName, allowedEntityTypes) != null) {
+                throw new IllegalArgumentException("Duplicate tool name '" + validatedToolName + "'");
+            }
+            return this;
+        }
+
+        /** Creates the policy. Tools added to this builder afterwards do not change it. */
+        public ToolDisclosurePolicy build() {
+            Map<String, AllowedEntityTypes> allowedEntityTypesByToolName =
+                    Map.copyOf(this.allowedEntityTypesByToolName);
+            return toolDefinition -> {
+                if (toolDefinition == null) {
+                    return AllowedEntityTypes.none();
+                }
+
+                return allowedEntityTypesByToolName.getOrDefault(toolDefinition.name(), AllowedEntityTypes.none());
+            };
+        }
     }
 
     private static String requireValidToolName(String toolName) {
         if (toolName == null || toolName.isBlank()) {
-            throw new IllegalArgumentException("tool disclosure names must not contain null or blank values");
+            throw new IllegalArgumentException("toolName must not be blank");
         }
         if (toolName.chars().anyMatch(Character::isWhitespace)) {
-            throw new IllegalArgumentException("tool disclosure names must not contain whitespace");
+            throw new IllegalArgumentException("toolName must not contain whitespace");
         }
         return toolName;
     }

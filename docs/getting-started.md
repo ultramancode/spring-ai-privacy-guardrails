@@ -121,7 +121,7 @@ AuthorizationManager<ToolAuthorizationContext> toolAuthorizationManager() {
 ```
 
 Tool authorization uses the request's `Authentication` from your application's Spring Security setup.
-For permissions that differ by tool, implement an [authorization manager class](security.md#define-the-authorization-policy).
+For permissions that differ by tool, build a [`ToolAuthorizationPolicy`](security.md#define-the-authorization-policy).
 
 ### Content Inspection
 

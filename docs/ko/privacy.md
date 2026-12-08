@@ -8,7 +8,7 @@ description: >-
 [English](../privacy.md) | **한국어**
 
 <!-- i18n-source: docs/privacy.md -->
-<!-- i18n-source-sha256: 95cc57ae7a9fd99bfeac438217092b7f21ed430c3aab3742665f0a01ef8c91b0 -->
+<!-- i18n-source-sha256: a00531c3abfb8a61da177e86ba9f9f608484efa024aa7a5927dd1776710e2457 -->
 
 개인정보 보호는 탐지된 개인정보를 요청별 불투명 토큰으로 바꾸어 모델에 전달합니다.
 도구에는 정책이 허용한 원문만 공개하고, 도구 결과도 모델이나 애플리케이션에
@@ -571,8 +571,9 @@ spring:
 엔티티 유형을 지정하세요.
 
 ```java
-ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.allowEntityTypesByToolName(
-        Map.of("sendEmail", List.of("EMAIL_ADDRESS")));
+ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.builder()
+        .tool("sendEmail", "EMAIL_ADDRESS")
+        .build();
 GuardrailsPolicy.Privacy privacySettings = GuardrailsPolicy.Privacy.builder()
         .toolDisclosurePolicy(toolDisclosurePolicy)
         .build();
@@ -584,6 +585,9 @@ GuardrailsPolicy policy = GuardrailsPolicy.builder()
 위 설정에서는 `sendEmail` 도구에만 `EMAIL_ADDRESS`의 원문을 전달합니다.
 공개하도록 지정하지 않은 엔티티 유형과 `ToolDisclosurePolicy`에 등록되지 않은 도구에는
 보호된 값이 그대로 전달됩니다.
+
+원문이 필요한 도구마다 `.tool(...)`을 한 번씩 호출하고, 그 도구가 받을 엔티티 유형을 모두 적으세요.
+예를 들면 `.tool("sendEmail", "EMAIL_ADDRESS", "PERSON")`입니다.
 
 이메일 원문을 복원하려면 모델이 현재 세션에서 발급한 토큰 전체를 도구에 전달해야 합니다.
 예를 들어 이메일 인자에는 “개인정보 토큰을 포함해 받은 이메일 값을 그대로 전달하세요”라고
@@ -661,7 +665,7 @@ ToolDisclosurePolicy toolDisclosurePolicy() {
 
 클라이언트 구성에 이 빈을 주입하고 개인정보 보호 설정의 `.toolDisclosurePolicy(toolDisclosurePolicy)`에 전달합니다.
 로직이 커지면 정책 클래스의 생성자로 애플리케이션 서비스를 주입할 수 있습니다.
-도구별 공개 유형을 고정된 맵으로 표현할 수 있다면 `allowEntityTypesByToolName(...)`을 사용하세요.
+도구별 공개 유형이 고정되어 있다면 `ToolDisclosurePolicy.builder()`를 사용하세요.
 
 ## 출력 정책과 스트리밍
 
@@ -878,9 +882,9 @@ dependencies {
 void protectsModelInputAndDisclosesAllowedToolInput() {
     GuardrailsPolicy policy = GuardrailsPolicy.builder()
             .privacy(GuardrailsPolicy.Privacy.builder()
-                    .toolDisclosurePolicy(
-                            ToolDisclosurePolicy.allowEntityTypesByToolName(
-                                    Map.of("customerLookup", List.of("PERSON"))))
+                    .toolDisclosurePolicy(ToolDisclosurePolicy.builder()
+                            .tool("customerLookup", "PERSON")
+                            .build())
                     .build())
             .build();
 

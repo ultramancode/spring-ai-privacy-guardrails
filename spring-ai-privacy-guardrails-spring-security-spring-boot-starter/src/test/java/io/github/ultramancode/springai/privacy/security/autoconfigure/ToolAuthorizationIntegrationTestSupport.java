@@ -42,7 +42,6 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -86,8 +85,8 @@ abstract class ToolAuthorizationIntegrationTestSupport {
         return contextRunner().withConfiguration(AutoConfigurations.of(PrivacyGuardrailsAutoConfiguration.class))
             .withUserConfiguration(PrivacyClientConfiguration.class)
             .withBean(PrivacyClientSettings.class, () -> new PrivacyClientSettings(outputEnabled, limits))
-            .withBean(ToolDisclosurePolicy.class, () -> ToolDisclosurePolicy.allowEntityTypesByToolName(
-                Map.of("customerLookup", List.of("EMPLOYEE_ID"))))
+            .withBean(ToolDisclosurePolicy.class,
+                () -> ToolDisclosurePolicy.builder().tool("customerLookup", "EMPLOYEE_ID").build())
             .withBean(PiiRule.class, () -> PatternPiiRule.builder()
                 .id("employee-id")
                 .entityType("EMPLOYEE_ID")

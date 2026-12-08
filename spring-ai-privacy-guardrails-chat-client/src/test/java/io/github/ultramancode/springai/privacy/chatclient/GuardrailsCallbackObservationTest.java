@@ -39,7 +39,6 @@ import reactor.core.publisher.Flux;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
@@ -119,7 +118,7 @@ class GuardrailsCallbackObservationTest {
             .build();
         GuardrailsPolicy.Builder policy = GuardrailsPolicy.builder()
             .privacy(privacy -> privacy
-                .toolDisclosurePolicy(ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", List.of("PERSON"))))
+                .toolDisclosurePolicy(ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build())
                 .outputProtection().redact())
             .toolAuthorization(true);
         if (inspection) {

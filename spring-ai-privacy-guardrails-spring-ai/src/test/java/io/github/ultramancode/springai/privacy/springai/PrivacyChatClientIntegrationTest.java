@@ -43,10 +43,8 @@ import reactor.test.StepVerifier;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
@@ -200,7 +198,7 @@ class PrivacyChatClientIntegrationTest {
         VerifyingToolLoopModel model = new VerifyingToolLoopModel();
         ToolCallback scopedTool = new PrivacyToolCallbackFactory(
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("customerLookup", Set.of("PERSON")))
+                ToolDisclosurePolicy.builder().tool("customerLookup", "PERSON").build()
         ).wrap(lookupTool(toolInput));
         ChatClient chatClient = PrivacyChatClientConfigurer.builder(service)
                 .outputProtection(PrivacyOutputAction.TOKENIZE, "blocked")
@@ -241,7 +239,7 @@ class PrivacyChatClientIntegrationTest {
         };
         PrivacyToolCallbackFactory factory = new PrivacyToolCallbackFactory(
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("customerLookup", Set.of("PERSON")))
+                ToolDisclosurePolicy.builder().tool("customerLookup", "PERSON").build()
         );
         ProviderToolLoopModel model = new ProviderToolLoopModel();
         ChatClient chatClient = PrivacyChatClientConfigurer.builder(service).build().configure(ChatClient.builder(model))
@@ -276,7 +274,7 @@ class PrivacyChatClientIntegrationTest {
         VerifyingToolLoopModel model = new VerifyingToolLoopModel();
         ToolCallback scopedTool = new PrivacyToolCallbackFactory(
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("customerLookup", Set.of("PERSON")))
+                ToolDisclosurePolicy.builder().tool("customerLookup", "PERSON").build()
         ).wrap(lookupTool(toolInput));
         ToolCallingAdvisor customToolAdvisor = ToolCallingAdvisor.builder()
                 .advisorOrder(0)
@@ -305,7 +303,7 @@ class PrivacyChatClientIntegrationTest {
         VerifyingToolLoopModel model = new VerifyingToolLoopModel();
         ToolCallback scopedTool = new PrivacyToolCallbackFactory(
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("customerLookup", Set.of("PERSON")))
+                ToolDisclosurePolicy.builder().tool("customerLookup", "PERSON").build()
         ).wrap(lookupTool(toolInput));
         ChatClient chatClient = PrivacyChatClientConfigurer.builder(service)
                 .outputProtection(PrivacyOutputAction.TOKENIZE, "blocked")
@@ -519,7 +517,7 @@ class PrivacyChatClientIntegrationTest {
         VerifyingToolLoopModel model = new VerifyingToolLoopModel(false);
         ToolCallback wrappedTool = new PrivacyToolCallbackFactory(
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("customerLookup", Set.of("PERSON")))
+                ToolDisclosurePolicy.builder().tool("customerLookup", "PERSON").build()
         ).wrap(lookupTool(toolInput));
         CallAdvisor dynamicTools = dynamicToolsAdvisor(wrappedTool);
         ChatClient chatClient = PrivacyChatClientConfigurer.builder(service).build().configure(ChatClient.builder(model))

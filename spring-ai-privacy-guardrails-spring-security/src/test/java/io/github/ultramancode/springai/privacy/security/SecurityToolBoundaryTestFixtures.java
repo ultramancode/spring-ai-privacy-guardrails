@@ -35,13 +35,11 @@ import reactor.core.publisher.Flux;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 final class SecurityToolBoundaryTestFixtures {
 
@@ -81,14 +79,11 @@ final class SecurityToolBoundaryTestFixtures {
         PrivacyService privacyService,
         Set<String> disclosedToolNames
     ) {
-        Map<String, Set<String>> entityTypesByToolName = disclosedToolNames.stream()
-            .collect(Collectors.toMap(
-                toolName -> toolName,
-                ignored -> Set.of("PERSON")
-            ));
+        ToolDisclosurePolicy.Builder toolDisclosurePolicyBuilder = ToolDisclosurePolicy.builder();
+        disclosedToolNames.forEach(toolName -> toolDisclosurePolicyBuilder.tool(toolName, "PERSON"));
         return new PrivacyToolCallbackFactory(
             privacyService,
-            ToolDisclosurePolicy.allowEntityTypesByToolName(entityTypesByToolName)
+            toolDisclosurePolicyBuilder.build()
         );
     }
 

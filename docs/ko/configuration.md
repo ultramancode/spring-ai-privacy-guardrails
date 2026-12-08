@@ -8,7 +8,7 @@ description: >-
 [English](../configuration.md) | **한국어**
 
 <!-- i18n-source: docs/configuration.md -->
-<!-- i18n-source-sha256: 9742bd28f517b6141dc82636512a2490be48f7ba375eb2787a63675e5942f922 -->
+<!-- i18n-source-sha256: a951817ed76687d6dabd9a0ca276b46de97cba5d09555c0887b5ecd44768c3f3 -->
 
 `GuardrailsChatClientFactory`로 클라이언트마다 개인정보 보호, 콘텐츠 검사,
 도구 권한 검사를 선택합니다. 개인정보 보호를 선택하면 Spring AI를 통해 등록한
@@ -72,8 +72,9 @@ ChatClient chatClient(ChatModel chatModel, GuardrailsChatClientFactory guardrail
 public class GuardrailsConfiguration {
     @Bean
     ToolDisclosurePolicy toolDisclosurePolicy() {
-        return ToolDisclosurePolicy.allowEntityTypesByToolName(
-                Map.of("sendEmail", List.of("EMAIL_ADDRESS")));
+        return ToolDisclosurePolicy.builder()
+                .tool("sendEmail", "EMAIL_ADDRESS")
+                .build();
     }
 
     @Bean

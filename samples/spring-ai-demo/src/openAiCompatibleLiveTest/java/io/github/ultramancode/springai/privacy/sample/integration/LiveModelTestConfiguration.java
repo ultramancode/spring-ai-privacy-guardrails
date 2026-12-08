@@ -8,9 +8,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
-import java.util.List;
-import java.util.Map;
-
 @Configuration(proxyBeanMethods = false)
 @EnableAutoConfiguration
 @Import(DemoPiiRuleConfiguration.class)
@@ -18,8 +15,9 @@ class LiveModelTestConfiguration {
 
     @Bean
     GuardrailsPolicy guardrailsPolicy() {
-        ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.allowEntityTypesByToolName(
-            Map.of("customerLookup", List.of("CUSTOMER_ID")));
+        ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.builder()
+            .tool("customerLookup", "CUSTOMER_ID")
+            .build();
         GuardrailsPolicy.Privacy privacyPolicy = GuardrailsPolicy.Privacy.builder()
             .toolDisclosurePolicy(toolDisclosurePolicy)
             .outputProtection().tokenize()

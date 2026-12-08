@@ -54,18 +54,20 @@ public interface ToolDisclosurePolicy {
          * @param toolName tool name exactly as its tool definition declares it, matched case-sensitively
          * @param entityTypes entity types the tool may receive as original values
          * @return this builder
-         * @throws IllegalArgumentException if the tool name is blank, contains whitespace or was already added,
+         * @throws IllegalArgumentException if the tool name is blank or was already added,
          *         or if the entity types are empty, invalid or repeated
          */
         public Builder tool(String toolName, String... entityTypes) {
-            String validatedToolName = requireValidToolName(toolName);
+            if (toolName == null || toolName.isBlank()) {
+                throw new IllegalArgumentException("toolName must not be blank");
+            }
             Objects.requireNonNull(entityTypes, "entityTypes must not be null");
             AllowedEntityTypes allowedEntityTypes = AllowedEntityTypes.of(Arrays.asList(entityTypes));
             if (allowedEntityTypes.entityTypes().isEmpty()) {
                 throw new IllegalArgumentException("entityTypes must not be empty");
             }
-            if (this.allowedEntityTypesByToolName.putIfAbsent(validatedToolName, allowedEntityTypes) != null) {
-                throw new IllegalArgumentException("Duplicate tool name '" + validatedToolName + "'");
+            if (this.allowedEntityTypesByToolName.putIfAbsent(toolName, allowedEntityTypes) != null) {
+                throw new IllegalArgumentException("Duplicate tool name '" + toolName + "'");
             }
             return this;
         }
@@ -82,15 +84,5 @@ public interface ToolDisclosurePolicy {
                 return allowedEntityTypesByToolName.getOrDefault(toolDefinition.name(), AllowedEntityTypes.none());
             };
         }
-    }
-
-    private static String requireValidToolName(String toolName) {
-        if (toolName == null || toolName.isBlank()) {
-            throw new IllegalArgumentException("toolName must not be blank");
-        }
-        if (toolName.chars().anyMatch(Character::isWhitespace)) {
-            throw new IllegalArgumentException("toolName must not contain whitespace");
-        }
-        return toolName;
     }
 }

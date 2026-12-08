@@ -15,6 +15,7 @@ import io.github.ultramancode.springai.privacy.springai.PrivacyEnforcementObserv
 import io.github.ultramancode.springai.privacy.springai.PrivacyToolCallbackFactory;
 import io.github.ultramancode.springai.privacy.springai.ToolDisclosurePolicy;
 import org.springframework.ai.chat.client.ChatClientRequest;
+import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -22,6 +23,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.core.env.Environment;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -85,6 +88,16 @@ public class PrivacyGuardrailsAutoConfiguration {
             .include(includedRuleIds)
             .exclude(ruleProperties.getExclude())
             .build();
+    }
+
+    @Bean
+    @Lazy(false)
+    @ConditionalOnBean(PiiRule.class)
+    @ConditionalOnMissingBean(RuleBasedPiiAnalyzer.class)
+    PiiRuleBeanDiagnostics piiRuleBeanDiagnostics(Environment environment, ListableBeanFactory beanFactory) {
+        // The last argument, false, tells Spring not to create beans just to find their type.
+        String[] ruleBeanNames = beanFactory.getBeanNamesForType(PiiRule.class, true, false);
+        return new PiiRuleBeanDiagnostics(environment, List.of(ruleBeanNames));
     }
 
     @Bean

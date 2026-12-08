@@ -38,6 +38,17 @@ class ToolDisclosurePolicyTest {
     }
 
     @Test
+    void matchesAToolNameThatContainsWhitespace() {
+        ToolDisclosurePolicy policy = ToolDisclosurePolicy.builder()
+                .tool("Browse graph", "PERSON")
+                .build();
+
+        assertThat(policy.getAllowedEntityTypes(toolDefinition("Browse graph")).entityTypes())
+                .containsExactly("PERSON");
+        assertThat(policy.getAllowedEntityTypes(toolDefinition("Browsegraph")).entityTypes()).isEmpty();
+    }
+
+    @Test
     void keepsABuiltPolicyUnchangedWhenTheBuilderGetsMoreTools() {
         ToolDisclosurePolicy.Builder builder = ToolDisclosurePolicy.builder();
         ToolDisclosurePolicy builtBeforeTheTool = builder.build();
@@ -61,9 +72,6 @@ class ToolDisclosurePolicyTest {
         assertThatThrownBy(() -> builder.tool(" ", "EMAIL_ADDRESS"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("toolName must not be blank");
-        assertThatThrownBy(() -> builder.tool("send email", "EMAIL_ADDRESS"))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("toolName must not contain whitespace");
         assertThatThrownBy(() -> builder.tool("sendEmail"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("entityTypes must not be empty");

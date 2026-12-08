@@ -246,7 +246,7 @@ span limit applies to the entire batch.
 ## Local Rules and Presets
 
 Define local detection rules in Java and select them through configuration. The core module
-includes COMMON, KR, and US presets. Rules run only when selected by a preset or rule ID.
+includes COMMON, KR, and US presets. Built-in rules run only when selected by a preset or rule ID.
 
 ```yaml
 spring:
@@ -255,9 +255,12 @@ spring:
       rules:
         enabled: true
         presets: [COMMON, KR]
-        include: [employee-id]
+        include: [us-ssn]
         exclude: [credit-card]
 ```
+
+This selects the COMMON and KR presets. `include` adds only `us-ssn` from the US preset, not the
+whole preset. `exclude` removes `credit-card`, which COMMON would otherwise select.
 
 Register application rules as individual Spring beans:
 
@@ -276,6 +279,9 @@ PiiRule employeeIdRule() {
             .build();
 }
 ```
+
+With `rules.enabled=true`, a registered rule bean runs without being listed in `include`.
+To turn it off, add its rule ID, such as `employee-id`, to `exclude`.
 
 `PatternPiiRule.builder()` requires an `id`, an `entityType`, and at least one `pattern`.
 Use `PiiEntityTypes` constants for library-defined labels, for example
@@ -303,14 +309,15 @@ Use `PiiAnalyzer` for independent remote services or model providers.
 ### Preset Selection
 
 `PiiRulePreset` defines a named, ordered list of registered rule IDs. A rule may belong
-to multiple presets or none. Use `include` to select rules directly. Registering a rule
-or preset does not activate it.
+to multiple presets or none. Registering a preset does not select it. Select a preset with
+`presets` and a single rule with `include`.
 
 `builtIns()` and `builtInsWithScores(...)` register the built-in rules and the COMMON,
 KR, and US presets defined in `BuiltInPiiRules.presets()`.
 
 Use `addRule(...)` to register one application rule or `addRules(...)` to register a collection.
 Both methods retain previously registered rules. Collections are copied in iteration order.
+A rule registered this way runs only when a preset or `include` selects it.
 
 The catalog expands presets in order, appends `include`, keeps the first occurrence of each
 rule ID, then applies `exclude`. COMMON must be selected explicitly.
@@ -327,7 +334,8 @@ Duplicate definitions, unknown references, and an empty active selection are con
 errors.
 
 Automatic rule configuration is disabled by default. When `rules.enabled=true`,
-Boot creates a `RuleBasedPiiAnalyzer` from the configured selection.
+Boot creates a `RuleBasedPiiAnalyzer` from the configured selection and the registered
+`PiiRule` beans.
 
 Declaring a `RuleBasedPiiAnalyzer` bean replaces automatic rule selection, even when
 `rules.enabled=true`. Use `RuleBasedPiiAnalyzer` as the bean method's return type so Boot can

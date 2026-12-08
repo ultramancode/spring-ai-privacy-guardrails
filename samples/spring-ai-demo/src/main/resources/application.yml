@@ -23,7 +23,6 @@ spring:
       rules:
         enabled: true
         presets: [COMMON, KR]
-        include: [employee-id, customer-id]
 
 ---
 spring:

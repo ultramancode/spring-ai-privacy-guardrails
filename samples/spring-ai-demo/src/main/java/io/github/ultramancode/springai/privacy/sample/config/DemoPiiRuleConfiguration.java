@@ -6,7 +6,7 @@ import io.github.ultramancode.springai.privacy.core.PiiRule;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Application-owned identifiers selected by the demo's rules.include setting. */
+/** Application-owned identifiers the demo detects in addition to the selected presets. */
 @Configuration(proxyBeanMethods = false)
 public class DemoPiiRuleConfiguration {
     @Bean

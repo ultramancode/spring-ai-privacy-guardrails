@@ -78,6 +78,50 @@ class RuleBasedPiiAnalyzerAutoConfigurationTest {
     }
 
     @Test
+    void runsRegisteredRuleUnlessExcluded() {
+        ApplicationContextRunner withApplicationRule = this.runner
+            .withBean("applicationRule", PiiRule.class, () -> countingRule("company-id", new AtomicInteger()))
+            .withPropertyValues("spring.ai.privacy.rules.enabled=true");
+
+        withApplicationRule.run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context.getBean(RuleBasedPiiAnalyzer.class).ruleIds()).containsExactly("company-id");
+        });
+        withApplicationRule.withPropertyValues("spring.ai.privacy.rules.presets=COMMON")
+            .run(context -> {
+                assertThat(context).hasNotFailed();
+                assertThat(context.getBean(RuleBasedPiiAnalyzer.class).ruleIds())
+                    .containsExactly("credit-card", "email", "iban", "company-id");
+            });
+        withApplicationRule.withPropertyValues("spring.ai.privacy.rules.presets=COMMON",
+                "spring.ai.privacy.rules.exclude=company-id")
+            .run(context -> {
+                assertThat(context).hasNotFailed();
+                assertThat(context.getBean(RuleBasedPiiAnalyzer.class).ruleIds())
+                    .containsExactly("credit-card", "email", "iban");
+            });
+    }
+
+    @Test
+    void runsRegisteredRuleWhenItsPresetIsNotSelected() {
+        ApplicationContextRunner withCompanyPreset = this.runner
+            .withBean("applicationRule", PiiRule.class, () -> countingRule("company-id", new AtomicInteger()))
+            .withBean(PiiRulePreset.class, () -> new PiiRulePreset("COMPANY", List.of("company-id", "email")))
+            .withPropertyValues("spring.ai.privacy.rules.enabled=true");
+
+        withCompanyPreset.run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context.getBean(RuleBasedPiiAnalyzer.class).ruleIds()).containsExactly("company-id");
+        });
+        withCompanyPreset.withPropertyValues("spring.ai.privacy.rules.presets=COMPANY")
+            .run(context -> {
+                assertThat(context).hasNotFailed();
+                assertThat(context.getBean(RuleBasedPiiAnalyzer.class).ruleIds())
+                    .containsExactly("company-id", "email");
+            });
+    }
+
+    @Test
     void userPresetSelectsRegisteredRulesAndAppliesExclusions() {
         AtomicInteger includedRuleCalls = new AtomicInteger();
         AtomicInteger excludedRuleCalls = new AtomicInteger();

@@ -23,6 +23,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -72,13 +73,16 @@ public class PrivacyGuardrailsAutoConfiguration {
         ObjectProvider<PiiRule> rules,
         ObjectProvider<PiiRulePreset> presets
     ) {
-        PiiRuleCatalog.Builder catalog = PiiRuleCatalog.builder().builtIns();
-        catalog.addRules(rules.orderedStream().toList());
+        List<PiiRule> applicationRules = rules.orderedStream().toList();
+        PiiRuleCatalog.Builder catalog = PiiRuleCatalog.builder().builtIns().addRules(applicationRules);
         presets.orderedStream().forEach(catalog::addPreset);
         PrivacyGuardrailsProperties.Rules ruleProperties = properties.getRules();
+        // Registered rule beans run without being listed in rules.include.
+        List<String> includedRuleIds = new ArrayList<>(ruleProperties.getInclude());
+        applicationRules.forEach(rule -> includedRuleIds.add(rule.id()));
         return catalog.build().analyzerBuilder()
             .presets(ruleProperties.getPresets())
-            .include(ruleProperties.getInclude())
+            .include(includedRuleIds)
             .exclude(ruleProperties.getExclude())
             .build();
     }

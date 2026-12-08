@@ -85,39 +85,25 @@ tool definition and authorization phase. Implement checks on argument values, su
 permission to view a particular customer, in the tool or application service.
 
 The following example allows only users with the `ROLE_SUPPORT` authority to
-use `customerLookup`. All other tools are denied. Put the decision logic in
-`GuardrailsToolAuthorizationManager.java`:
-
-```java
-public final class GuardrailsToolAuthorizationManager implements AuthorizationManager<ToolAuthorizationContext> {
-    @Override
-    public AuthorizationDecision authorize(Supplier<? extends Authentication> authentication,
-            ToolAuthorizationContext context) {
-        Authentication currentAuthentication = authentication.get();
-        if (currentAuthentication == null || !currentAuthentication.isAuthenticated()) {
-            return new AuthorizationDecision(false);
-        }
-
-        boolean hasSupportRole = currentAuthentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_SUPPORT"));
-
-        boolean granted = switch (context.toolDefinition().name()) {
-            case "customerLookup" -> hasSupportRole;
-            default -> false;
-        };
-        return new AuthorizationDecision(granted);
-    }
-}
-```
-
-Register the implementation in an application `@Configuration` class:
+use `customerLookup`. All other tools are denied. Register the policy in an
+application `@Configuration` class:
 
 ```java
 @Bean
 AuthorizationManager<ToolAuthorizationContext> toolAuthorizationManager() {
-    return new GuardrailsToolAuthorizationManager();
+    return ToolAuthorizationPolicy.builder()
+            .tool("customerLookup", AuthorityAuthorizationManager.hasAuthority("ROLE_SUPPORT"))
+            .build();
 }
 ```
+
+Give `ToolAuthorizationPolicy.builder()` a tool name and a rule for each tool. A rule is an
+`AuthorizationManager` that decides who may use that tool. Use one that Spring Security provides,
+such as `AuthorityAuthorizationManager.hasAuthority(...)` above, or write a lambda. A tool without
+a rule is denied.
+
+To decide by something other than the tool name, implement
+`AuthorizationManager<ToolAuthorizationContext>` and register it instead.
 
 Use `context.phase()` if you need different rules for each phase. Its value is
 `ToolAuthorizationPhase.DEFINITION` when building the tool list for the model

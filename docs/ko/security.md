@@ -9,7 +9,7 @@ description: >-
 [English](../security.md) | **한국어**
 
 <!-- i18n-source: docs/security.md -->
-<!-- i18n-source-sha256: c020281e8ebb8d99a4603807f78e2e77eed914d3dc1eb950d8448895d3af8dc5 -->
+<!-- i18n-source-sha256: 8e49d70429f2eeba1f537ac0150fd7b58f9a8e342c335409ba62811de87f6128 -->
 
 Spring Security 연동은 현재 사용자(`Authentication`)의 권한에 따라 모델에 보여 줄
 도구와 실제로 실행할 수 있는 도구를 제한합니다. 도구 권한 검사만 사용하거나 개인정보
@@ -82,38 +82,24 @@ Security 스타터는 기본 Privacy Guardrails 스타터 없이도 사용할 �
 특정 고객의 조회 권한처럼 인자값을 확인해야 하는 검사는 도구나 애플리케이션 서비스에서 구현합니다.
 
 다음은 `ROLE_SUPPORT` 권한이 있는 사용자에게 `customerLookup` 도구만 허용하는 예시입니다.
-다른 도구는 모두 거부합니다. 판단 로직은 `GuardrailsToolAuthorizationManager.java`에 둡니다.
-
-```java
-public final class GuardrailsToolAuthorizationManager implements AuthorizationManager<ToolAuthorizationContext> {
-    @Override
-    public AuthorizationDecision authorize(Supplier<? extends Authentication> authentication,
-            ToolAuthorizationContext context) {
-        Authentication currentAuthentication = authentication.get();
-        if (currentAuthentication == null || !currentAuthentication.isAuthenticated()) {
-            return new AuthorizationDecision(false);
-        }
-
-        boolean hasSupportRole = currentAuthentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_SUPPORT"));
-
-        boolean granted = switch (context.toolDefinition().name()) {
-            case "customerLookup" -> hasSupportRole;
-            default -> false;
-        };
-        return new AuthorizationDecision(granted);
-    }
-}
-```
-
-애플리케이션의 `@Configuration` 클래스에서 구현체를 등록합니다.
+다른 도구는 모두 거부합니다. 애플리케이션의 `@Configuration` 클래스에 정책을 등록합니다.
 
 ```java
 @Bean
 AuthorizationManager<ToolAuthorizationContext> toolAuthorizationManager() {
-    return new GuardrailsToolAuthorizationManager();
+    return ToolAuthorizationPolicy.builder()
+            .tool("customerLookup", AuthorityAuthorizationManager.hasAuthority("ROLE_SUPPORT"))
+            .build();
 }
 ```
+
+`ToolAuthorizationPolicy.builder()`에 도구 이름과 그 도구의 규칙을 한 쌍씩 넣습니다. 규칙은
+누가 그 도구를 쓸 수 있는지 판단하는 `AuthorizationManager`입니다. 위 예시의
+`AuthorityAuthorizationManager.hasAuthority(...)`처럼 Spring Security가 제공하는 것을 쓰거나
+람다로 직접 작성합니다. 규칙을 넣지 않은 도구는 거부합니다.
+
+도구 이름이 아닌 기준으로 판단하려면 `AuthorizationManager<ToolAuthorizationContext>`를 직접
+구현해 등록합니다.
 
 단계별로 다른 규칙이 필요하면 `context.phase()`를 사용하세요. 모델에 제공할 도구 목록을
 구성할 때는 `ToolAuthorizationPhase.DEFINITION`, 도구 실행 권한을 확인할 때는

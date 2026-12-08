@@ -8,7 +8,7 @@ description: >-
 [English](../privacy.md) | **한국어**
 
 <!-- i18n-source: docs/privacy.md -->
-<!-- i18n-source-sha256: 74b3c5438fe1bd852323a7949a23868a0015f2719a0be66474b38e70a8e40aa6 -->
+<!-- i18n-source-sha256: 95cc57ae7a9fd99bfeac438217092b7f21ed430c3aab3742665f0a01ef8c91b0 -->
 
 개인정보 보호는 탐지된 개인정보를 요청별 불투명 토큰으로 바꾸어 모델에 전달합니다.
 도구에는 정책이 허용한 원문만 공개하고, 도구 결과도 모델이나 애플리케이션에
@@ -868,6 +868,10 @@ dependencies {
 이 테스트에서 `testModel`이 만드는 도구 호출 인자에는 모델 입력에서 받은 `PERSON`
 불투명 토큰을 사용하세요. 그러면 불투명 토큰이 도구에 전달되기 전에 `"Alice"`로 복원되는지
 확인할 수 있습니다.
+
+모델 입력에서 그 토큰을 찾으려면 `OpaquePiiTokenFormat.patternForEntityType("PERSON")`을
+사용합니다. 본문에서 한 엔티티 타입의 불투명 토큰과 일치하는 `Pattern`을 반환합니다.
+`OpaquePiiTokenFormat.pattern()`은 모든 엔티티 타입의 불투명 토큰을 찾는 `Pattern`을 반환합니다.
 
 ```java
 @Test

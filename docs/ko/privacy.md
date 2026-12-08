@@ -8,7 +8,7 @@ description: >-
 [English](../privacy.md) | **한국어**
 
 <!-- i18n-source: docs/privacy.md -->
-<!-- i18n-source-sha256: 04a6e967e9706bd142462263dc55cbdd0a3a9a184a61ba6acd9084a4e7402e6e -->
+<!-- i18n-source-sha256: 74b3c5438fe1bd852323a7949a23868a0015f2719a0be66474b38e70a8e40aa6 -->
 
 개인정보 보호는 탐지된 개인정보를 요청별 불투명 토큰으로 바꾸어 모델에 전달합니다.
 도구에는 정책이 허용한 원문만 공개하고, 도구 결과도 모델이나 애플리케이션에
@@ -239,7 +239,7 @@ spring:
 ## 로컬 규칙과 프리셋
 
 로컬 탐지 규칙을 Java에 정의하고 설정에서 선택합니다. core 모듈에는 COMMON·KR·US 프리셋이
-포함되어 있습니다. 프리셋이나 규칙 ID로 선택한 규칙만 실행됩니다.
+포함되어 있습니다. 내장 규칙은 프리셋이나 규칙 ID로 선택한 것만 실행됩니다.
 
 ```yaml
 spring:
@@ -248,9 +248,12 @@ spring:
       rules:
         enabled: true
         presets: [COMMON, KR]
-        include: [employee-id]
+        include: [us-ssn]
         exclude: [credit-card]
 ```
+
+COMMON과 KR 프리셋을 선택합니다. `include`는 US 프리셋 전체가 아니라 그중 `us-ssn`만 추가합니다.
+`exclude`는 COMMON에 들어 있는 `credit-card`를 뺍니다.
 
 애플리케이션 규칙은 개별 Spring Bean으로 등록합니다.
 
@@ -269,6 +272,9 @@ PiiRule employeeIdRule() {
             .build();
 }
 ```
+
+`rules.enabled=true`이면 등록한 규칙 Bean은 `include`에 적지 않아도 실행됩니다.
+끄려면 `employee-id` 같은 규칙 ID를 `exclude`에 추가합니다.
 
 `PatternPiiRule.builder()`에는 `id`, `entityType`과 하나 이상의 `pattern`이 필요합니다.
 라이브러리에서 제공하는 타입은 `.entityType(PiiEntityTypes.CREDIT_CARD)`처럼
@@ -295,14 +301,15 @@ PiiRule employeeIdRule() {
 ### 프리셋 선택
 
 `PiiRulePreset`은 등록된 규칙 ID를 순서대로 묶고 이름을 붙인 정의입니다. 한 규칙이
-여러 프리셋에 속하거나 어느 프리셋에도 속하지 않을 수 있습니다. 규칙을 직접 선택하려면
-`include`를 사용합니다. 규칙이나 프리셋을 등록해도 활성화되지는 않습니다.
+여러 프리셋에 속하거나 어느 프리셋에도 속하지 않을 수 있습니다. 프리셋은 등록만으로
+선택되지 않습니다. 프리셋은 `presets`로, 규칙 하나는 `include`로 선택합니다.
 
 `builtIns()`와 `builtInsWithScores(...)`는 내장 규칙과
 `BuiltInPiiRules.presets()`에 정의된 COMMON, KR, US 프리셋을 등록합니다.
 
 `addRule(...)`로 애플리케이션 규칙 하나를 등록하거나 `addRules(...)`로 컬렉션을 등록합니다.
 두 메소드는 기존에 등록한 규칙을 유지하며, 컬렉션은 순회 순서대로 복사합니다.
+이렇게 등록한 규칙은 프리셋이나 `include`로 선택해야 실행됩니다.
 
 카탈로그는 프리셋을 순서대로 펼치고 `include`를 추가한 뒤 중복 ID의 첫 위치를 유지하고
 `exclude`를 적용합니다. COMMON도 명시적으로 선택해야 합니다.
@@ -318,7 +325,7 @@ Java에서는 `BuiltInPiiRuleIds` 상수로 내장 규칙 ID를 참조할 수 �
 중복 정의, 미등록 참조, 활성 상태의 빈 선택은 구성 오류입니다.
 
 규칙 자동 구성은 기본적으로 비활성이며, `rules.enabled=true`이면
-Boot가 설정된 선택으로 `RuleBasedPiiAnalyzer`를 생성합니다.
+Boot가 설정된 선택과 등록한 `PiiRule` Bean으로 `RuleBasedPiiAnalyzer`를 생성합니다.
 
 `RuleBasedPiiAnalyzer` Bean을 직접 선언하면 `rules.enabled=true`여도 자동 선택을
 대체합니다. Boot가 해당 Bean을 인식하도록 Bean 메서드의 반환 타입을

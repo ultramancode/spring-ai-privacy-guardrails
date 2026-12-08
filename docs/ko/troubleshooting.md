@@ -8,7 +8,7 @@ description: >-
 [English](../troubleshooting.md) | **한국어**
 
 <!-- i18n-source: docs/troubleshooting.md -->
-<!-- i18n-source-sha256: 3dd7e254d6647e4191ec58318b71c4aaa468cd1e79fbfe38b708a7d4caa12dec -->
+<!-- i18n-source-sha256: 24b02a0a182a76cef198061018116b86917ae370d706e6018042cda0c5afcd53 -->
 
 관찰한 증상에서 시작하세요. 같은 클라이언트 정책과 가상 입력으로 재현하고,
 [Inspector](sample.md)의 로컬 구성과 비교합니다. 운영 로그에 원문이나 불투명 토큰 매핑을 남기지 마세요.
@@ -32,9 +32,10 @@ description: >-
 
 ## 등록한 규칙이 실행되지 않음
 
-1. Boot 자동 규칙 구성을 사용한다면 `spring.ai.privacy.rules.enabled`를 켜고 `presets`나
-   `include`로 등록된 ID를 선택합니다. `PiiRule`·`PiiRulePreset` 빈 등록만으로 활성화되지는
-   않습니다. `COMMON`도 명시적으로 선택해야 하며 분석 언어가 `KR`을 자동 선택하지 않습니다.
+1. Boot 자동 규칙 구성을 사용한다면 `spring.ai.privacy.rules.enabled`를 켭니다. 그러면 등록한
+   `PiiRule` 빈이 실행됩니다. 내장 규칙은 `presets`나 `include`로 선택합니다. 직접 만든
+   `PiiRulePreset` 빈은 `presets`에 이름을 적어야 선택됩니다. `COMMON`도 기본으로 켜지지 않으니
+   `presets`에 적어야 합니다. 분석 언어를 `ko`로 설정해도 `KR` 프리셋이 선택되지는 않습니다.
 2. 프리셋과 추가 ID 뒤에 적용되는 `exclude`를 확인합니다. `RuleBasedPiiAnalyzer` 빈을 직접
    선언했다면 해당 빈의 카탈로그와 선택이 자동 구성을 대체합니다. 프로퍼티가 이 빈을 수정한다고
    가정하지 말고 빈 자체를 구성하세요.

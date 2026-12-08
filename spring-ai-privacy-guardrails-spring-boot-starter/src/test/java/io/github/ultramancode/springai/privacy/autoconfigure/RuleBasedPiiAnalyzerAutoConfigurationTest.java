@@ -17,10 +17,13 @@ import io.github.ultramancode.springai.privacy.core.rules.BuiltInPiiRuleIds;
 import io.github.ultramancode.springai.privacy.springai.PrivacyChatClientConfigurer;
 import io.github.ultramancode.springai.privacy.springai.PrivacyToolCallbackFactory;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
@@ -32,6 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@ExtendWith(OutputCaptureExtension.class)
 class RuleBasedPiiAnalyzerAutoConfigurationTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
         .withConfiguration(AutoConfigurations.of(PrivacyGuardrailsAutoConfiguration.class,
@@ -60,6 +64,38 @@ class RuleBasedPiiAnalyzerAutoConfigurationTest {
                     .doesNotHaveBean(PrivacyToolCallbackFactory.class)
                     .doesNotHaveBean(PrivacyChatClientConfigurer.class);
             });
+    }
+
+    @Test
+    void warnsWhenRuleBeansAreRegisteredAndRulesEnabledIsNotSet(CapturedOutput output) {
+        this.runner.withBean("applicationRule", PiiRule.class, () -> countingRule("company-id", new AtomicInteger()))
+            .run(context -> {
+                assertThat(context).hasNotFailed().doesNotHaveBean(RuleBasedPiiAnalyzer.class);
+                assertThat(output).contains("PiiRule beans [applicationRule] are registered but "
+                    + "'spring.ai.privacy.rules.enabled' is not set, so these rules do not run.");
+            });
+    }
+
+    @Test
+    void doesNotWarnWhenRulesEnabledIsSetOrAnAnalyzerIsDeclared(CapturedOutput output) {
+        ApplicationContextRunner withApplicationRule = this.runner
+            .withBean("applicationRule", PiiRule.class, () -> countingRule("company-id", new AtomicInteger()));
+        SystemEnvironmentPropertySource rulesDisabledByEnvironment = new SystemEnvironmentPropertySource(
+            "systemEnvironment", Map.of("SPRING_AI_PRIVACY_RULES_ENABLED", "false"));
+
+        withApplicationRule.withPropertyValues("spring.ai.privacy.rules.enabled=true")
+            .run(context -> assertThat(context).hasNotFailed().hasSingleBean(RuleBasedPiiAnalyzer.class));
+        withApplicationRule.withPropertyValues("spring.ai.privacy.rules.enabled=false")
+            .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(RuleBasedPiiAnalyzer.class));
+        withApplicationRule.withInitializer(context ->
+            context.getEnvironment().getPropertySources().addFirst(rulesDisabledByEnvironment))
+            .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(RuleBasedPiiAnalyzer.class));
+        // A declared analyzer owns rule selection, so the application may pass the rule beans to it.
+        withApplicationRule.withUserConfiguration(CustomRulesConfiguration.class)
+            .run(context -> assertThat(context).hasNotFailed().hasSingleBean(RuleBasedPiiAnalyzer.class));
+        this.runner.run(context -> assertThat(context).hasNotFailed());
+
+        assertThat(output).doesNotContain("PiiRule beans");
     }
 
     @Test

@@ -8,7 +8,7 @@ description: >-
 [English](../troubleshooting.md) | **한국어**
 
 <!-- i18n-source: docs/troubleshooting.md -->
-<!-- i18n-source-sha256: 24b02a0a182a76cef198061018116b86917ae370d706e6018042cda0c5afcd53 -->
+<!-- i18n-source-sha256: e834571a5960d2d6770ffd06d69564d9d0e89e269535afd92ad7fafc35c59a63 -->
 
 관찰한 증상에서 시작하세요. 같은 클라이언트 정책과 가상 입력으로 재현하고,
 [Inspector](sample.md)의 로컬 구성과 비교합니다. 운영 로그에 원문이나 불투명 토큰 매핑을 남기지 마세요.
@@ -32,8 +32,9 @@ description: >-
 
 ## 등록한 규칙이 실행되지 않음
 
-1. Boot 자동 규칙 구성을 사용한다면 `spring.ai.privacy.rules.enabled`를 켭니다. 그러면 등록한
-   `PiiRule` 빈이 실행됩니다. 내장 규칙은 `presets`나 `include`로 선택합니다. 직접 만든
+1. Boot 자동 규칙 구성을 사용한다면 `spring.ai.privacy.rules.enabled`를 `true`로 설정합니다. 그러면
+   등록한 `PiiRule` 빈이 실행됩니다. 시작 로그에 `PiiRule` 빈이 실행되지 않는다는 경고가 있다면 이
+   프로퍼티를 설정하지 않은 것입니다. 내장 규칙은 `presets`나 `include`로 선택합니다. 직접 만든
    `PiiRulePreset` 빈은 `presets`에 이름을 적어야 선택됩니다. `COMMON`도 기본으로 켜지지 않으니
    `presets`에 적어야 합니다. 분석 언어를 `ko`로 설정해도 `KR` 프리셋이 선택되지는 않습니다.
 2. 프리셋과 추가 ID 뒤에 적용되는 `exclude`를 확인합니다. `RuleBasedPiiAnalyzer` 빈을 직접

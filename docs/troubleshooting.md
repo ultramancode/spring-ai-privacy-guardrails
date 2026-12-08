@@ -31,8 +31,9 @@ See [stored data](privacy.md#stored-data-and-diagnostics) for application respon
 
 ## Registered Rules Do Not Run
 
-1. With Boot's automatic rule configuration, enable `spring.ai.privacy.rules.enabled`. Registered
-   `PiiRule` beans then run. Select built-in rules through `presets` or `include`. A `PiiRulePreset`
+1. With Boot's automatic rule configuration, set `spring.ai.privacy.rules.enabled` to `true`.
+   Registered `PiiRule` beans then run. If the startup log warns that `PiiRule` beans do not run,
+   this property is not set. Select built-in rules through `presets` or `include`. A `PiiRulePreset`
    bean is selected only when `presets` lists its name. `COMMON` is not selected by default, and
    setting the analysis language to `ko` does not select `KR`.
 2. Check `exclude`, which is applied after presets and included IDs. If you declare a

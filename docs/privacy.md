@@ -898,6 +898,10 @@ For this test, use the `PERSON` opaque token from the model input in the tool-ca
 arguments produced by `testModel`. This lets the test verify that the opaque token is
 restored to `"Alice"` before it reaches the tool.
 
+To find that token in the model input, use `OpaquePiiTokenFormat.patternForEntityType("PERSON")`.
+It returns a `Pattern` that matches the opaque tokens of one entity type in text.
+`OpaquePiiTokenFormat.pattern()` returns a `Pattern` for the opaque tokens of every entity type.
+
 ```java
 @Test
 void protectsModelInputAndDisclosesAllowedToolInput() {

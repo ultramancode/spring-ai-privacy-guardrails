@@ -59,7 +59,7 @@ class OpaquePiiTokenFormatTest {
 
         assertThat(OpaquePiiTokenFormat.patternForEntityType("EMPLOYEE_ID_2").matcher(first).matches()).isTrue();
         assertThat(OpaquePiiTokenFormat.patternForEntityType("EMPLOYEE_ID").matcher(first).matches()).isFalse();
-        assertThat(OpaquePiiTokenFormat.canonicalTokenPattern().matcher("before " + first + second + " after")
+        assertThat(OpaquePiiTokenFormat.pattern().matcher("before " + first + second + " after")
                 .results().map(result -> result.group()).toList()).containsExactly(first, second);
         assertThat(OpaquePiiTokenFormat.isCanonicalToken("PII-" + longestType + "A_1-" + nonce))
                 .isFalse();
@@ -73,7 +73,7 @@ class OpaquePiiTokenFormatTest {
         String legacy = "[PII_" + type + "_12:" + nonce + "]";
         String text = "PII-ABC_" + current + legacy + current + "suffix";
         for (var pattern : List.of(OpaquePiiTokenFormat.patternForEntityType(type),
-                OpaquePiiTokenFormat.canonicalTokenPattern())) {
+                OpaquePiiTokenFormat.pattern())) {
             assertThat(pattern.matcher(text).results().map(result -> result.group()).toList())
                     .containsExactly(current, current);
         }

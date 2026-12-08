@@ -22,6 +22,15 @@ public final class OpaquePiiTokenFormat {
     }
 
     /**
+     * Returns a pattern that finds canonical opaque tokens of any entity type in arbitrary text.
+     *
+     * @return a compiled pattern for canonical tokens of every entity type
+     */
+    public static Pattern pattern() {
+        return CANONICAL_TOKEN_PATTERN;
+    }
+
+    /**
      * Returns a pattern that finds canonical opaque tokens for one entity type in arbitrary text.
      *
      * @param entityType entity type whose tokens should be matched
@@ -44,10 +53,6 @@ public final class OpaquePiiTokenFormat {
      */
     public static boolean isCanonicalToken(String value) {
         return value != null && CANONICAL_TOKEN_PATTERN.matcher(value).matches();
-    }
-
-    static Pattern canonicalTokenPattern() {
-        return CANONICAL_TOKEN_PATTERN;
     }
 
     static int minimumGeneratedTokenLength(String entityType) {

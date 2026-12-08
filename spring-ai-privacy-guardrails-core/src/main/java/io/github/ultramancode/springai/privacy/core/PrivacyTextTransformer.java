@@ -123,7 +123,7 @@ final class PrivacyTextTransformer {
             return requireOutputWithinLimit(text, PrivacyPhase.TOKEN_SIMPLIFICATION);
         }
 
-        String simplifiedText = OpaquePiiTokenFormat.canonicalTokenPattern().matcher(text).replaceAll(match -> {
+        String simplifiedText = OpaquePiiTokenFormat.pattern().matcher(text).replaceAll(match -> {
             String token = match.group();
             if (!privacyContext.ownsToken(token)) {
                 return token;
@@ -141,7 +141,7 @@ final class PrivacyTextTransformer {
             return requireOutputWithinLimit(text, PrivacyPhase.DETOKENIZATION);
         }
 
-        Matcher matcher = OpaquePiiTokenFormat.canonicalTokenPattern().matcher(text);
+        Matcher matcher = OpaquePiiTokenFormat.pattern().matcher(text);
         StringBuilder detokenizedText = null;
         int cursor = 0;
         while (matcher.find()) {
@@ -259,7 +259,7 @@ final class PrivacyTextTransformer {
 
     private static List<TextRange> knownTokenRanges(String text, PrivacyContext context) {
         List<TextRange> ranges = new ArrayList<>();
-        Matcher matcher = OpaquePiiTokenFormat.canonicalTokenPattern().matcher(text);
+        Matcher matcher = OpaquePiiTokenFormat.pattern().matcher(text);
         while (matcher.find()) {
             if (context.ownsToken(matcher.group())) {
                 ranges.add(new TextRange(matcher.start(), matcher.end()));

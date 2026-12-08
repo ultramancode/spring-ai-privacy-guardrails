@@ -30,8 +30,6 @@ import reactor.core.publisher.Flux;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -118,7 +116,7 @@ class PrivacyToolSearchIntegrationTest {
     private Scenario scenario(ResponseMode mode) {
         PrivacyService service = TestPrivacyServices.privacyService();
         PrivacyToolCallbackFactory factory = new PrivacyToolCallbackFactory(
-                service, ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("customerLookup", Set.of("PERSON")))
+                service, ToolDisclosurePolicy.builder().tool("customerLookup", "PERSON").build()
         );
         AtomicReference<String> businessInput = new AtomicReference<>();
         ToolCallback business = factory.wrap(new ToolCallback() {

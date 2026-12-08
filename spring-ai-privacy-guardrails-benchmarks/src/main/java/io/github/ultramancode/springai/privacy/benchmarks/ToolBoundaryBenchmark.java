@@ -20,9 +20,7 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /** Measures protect, scoped disclosure, delegate execution, and result retokenization together. */
@@ -43,7 +41,7 @@ public class ToolBoundaryBenchmark {
         this.privacyService = CorePrivacyBenchmark.benchmarkPrivacyService();
         this.protectedTool = new PrivacyToolCallbackFactory(
                 this.privacyService,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("customerLookup", List.of("CUSTOMER_ID")))
+                ToolDisclosurePolicy.builder().tool("customerLookup", "CUSTOMER_ID").build()
         ).wrap(delegate());
         this.toolInput = toolInput(this.entityPairs);
 

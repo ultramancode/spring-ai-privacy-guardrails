@@ -28,7 +28,6 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -51,10 +50,10 @@ class PrivacySequentialToolIntegrationTest {
         PrivacyTestProbe privacyTestProbe = PrivacyTestProbe.create(privacyService);
         GuardrailsPolicy guardrailsPolicy = GuardrailsPolicy.builder()
             .privacy(privacyPolicyBuilder -> privacyPolicyBuilder
-                .toolDisclosurePolicy(ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of(
-                    "crmLookup", Set.of("CUSTOMER_ID"),
-                    "emailCustomer", Set.of("EMAIL_ADDRESS")
-                ))))
+                .toolDisclosurePolicy(ToolDisclosurePolicy.builder()
+                    .tool("crmLookup", "CUSTOMER_ID")
+                    .tool("emailCustomer", "EMAIL_ADDRESS")
+                    .build()))
             .build();
         SequentialToolModel chatModel = new SequentialToolModel();
         ChatClient chatClient = GuardrailsChatClientFactory.builder().privacyService(privacyService)

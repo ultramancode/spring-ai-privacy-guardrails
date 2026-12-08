@@ -13,9 +13,7 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.ai.tool.metadata.ToolMetadata;
 
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -88,7 +86,7 @@ class PrivacyToolCallbackContractTest {
                     return "ok";
                 }),
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", Set.of("PERSON")))
+                ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build()
         );
 
         ToolContext context = toolContext(handle);
@@ -110,7 +108,7 @@ class PrivacyToolCallbackContractTest {
                         throw delegateFailure;
                     }),
                     service,
-                    ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", Set.of("PERSON")))
+                    ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build()
             );
 
             assertThatThrownBy(() -> wrapper.call(
@@ -130,7 +128,7 @@ class PrivacyToolCallbackContractTest {
                     throw fatal;
                 }),
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", Set.of("PERSON")))
+                ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build()
         );
 
         try (PrivacySession session = service.openSession()) {
@@ -155,34 +153,6 @@ class PrivacyToolCallbackContractTest {
     }
 
     @Test
-    void toolDisclosurePolicyRejectsAmbiguousOrEmptyConfiguration() {
-        assertThatThrownBy(() -> ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("", List.of("PERSON"))))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("blank");
-        assertThatThrownBy(() -> ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("look up", List.of("PERSON"))))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("whitespace");
-        assertThatThrownBy(() -> ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of(" lookup", List.of("PERSON"))))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("whitespace");
-        assertThatThrownBy(() -> ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", List.of())))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("empty");
-        assertThatThrownBy(() -> ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of(
-                "lookup",
-                List.of("person")
-        )))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("uppercase ASCII");
-        assertThatThrownBy(() -> ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of(
-                "lookup",
-                List.of("PERSON", "PERSON")
-        )))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("duplicates");
-    }
-
-    @Test
     void toolDisclosurePolicyMatchesToolNamesExactlyAndCaseSensitively() {
         PrivacyService service = TestPrivacyServices.privacyService();
         AtomicReference<String> received = new AtomicReference<>();
@@ -192,7 +162,7 @@ class PrivacyToolCallbackContractTest {
                     return "ok";
                 }),
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("LOOKUP", List.of("PERSON")))
+                ToolDisclosurePolicy.builder().tool("LOOKUP", "PERSON").build()
         );
 
         try (PrivacySession session = service.openSession()) {

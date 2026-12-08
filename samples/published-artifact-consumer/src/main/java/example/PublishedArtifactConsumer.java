@@ -52,7 +52,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -78,8 +77,9 @@ public class PublishedArtifactConsumer {
 
     @Bean
     GuardrailsPolicy guardrailsPolicy() {
-        ToolDisclosurePolicy disclosure = ToolDisclosurePolicy.allowEntityTypesByToolName(
-            Map.of("customerLookup", List.of("CUSTOMER_ID")));
+        ToolDisclosurePolicy disclosure = ToolDisclosurePolicy.builder()
+            .tool("customerLookup", "CUSTOMER_ID")
+            .build();
         GuardrailsPolicy.Privacy privacyPolicy = GuardrailsPolicy.Privacy.builder()
             .toolDisclosurePolicy(disclosure)
             .outputProtection().tokenize()

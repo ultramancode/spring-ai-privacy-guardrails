@@ -70,8 +70,9 @@ The example uses the application's `sendEmailToolCallback` and `mcpToolCallbackP
 public class GuardrailsConfiguration {
     @Bean
     ToolDisclosurePolicy toolDisclosurePolicy() {
-        return ToolDisclosurePolicy.allowEntityTypesByToolName(
-                Map.of("sendEmail", List.of("EMAIL_ADDRESS")));
+        return ToolDisclosurePolicy.builder()
+                .tool("sendEmail", "EMAIL_ADDRESS")
+                .build();
     }
 
     @Bean

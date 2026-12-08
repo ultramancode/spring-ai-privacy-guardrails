@@ -29,7 +29,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -68,7 +67,7 @@ class PrivacyConcurrentToolIsolationIntegrationTest {
         ConcurrentToolModel chatModel = new ConcurrentToolModel();
         GuardrailsPolicy guardrailsPolicy = GuardrailsPolicy.builder()
             .privacy(privacyPolicyBuilder -> privacyPolicyBuilder.toolDisclosurePolicy(
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("customerLookup", Set.of("CUSTOMER_ID")))))
+                ToolDisclosurePolicy.builder().tool("customerLookup", "CUSTOMER_ID").build()))
             .build();
         ChatClient chatClient = GuardrailsChatClientFactory.builder().privacyService(privacyService)
             .build()

@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -61,7 +60,7 @@ class PrivacyEnforcementObserverTest {
         );
         PrivacyToolCallbackFactory toolFactory = new PrivacyToolCallbackFactory(
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", Set.of("PERSON"))),
+                ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build(),
                 observer
         );
         PrivacyOutputAdvisor outputBoundary = TestPrivacyAdvisors.output(
@@ -145,7 +144,7 @@ class PrivacyEnforcementObserverTest {
         List<PrivacyEnforcementEvent> events = new ArrayList<>();
         PrivacyToolCallbackFactory toolFactory = new PrivacyToolCallbackFactory(
                 service,
-                ToolDisclosurePolicy.allowEntityTypesByToolName(Map.of("lookup", Set.of("PERSON"))),
+                ToolDisclosurePolicy.builder().tool("lookup", "PERSON").build(),
                 events::add
         );
         ToolCallback protectedTool = toolFactory.wrap(tool(input -> "safe result"));

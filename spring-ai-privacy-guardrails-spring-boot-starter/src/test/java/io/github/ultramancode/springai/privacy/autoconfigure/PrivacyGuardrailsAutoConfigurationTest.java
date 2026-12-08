@@ -421,8 +421,8 @@ class PrivacyGuardrailsAutoConfigurationTest {
                     .build()
             )))
             .withBean(PrivacyEnforcementObserver.class, () -> enforcementEvents::add)
-            .withBean(ToolDisclosurePolicy.class, () -> ToolDisclosurePolicy.allowEntityTypesByToolName(
-                Map.of("customerLookup", List.of("CUSTOMER_ID"))))
+            .withBean(ToolDisclosurePolicy.class,
+                () -> ToolDisclosurePolicy.builder().tool("customerLookup", "CUSTOMER_ID").build())
             .run(context -> {
                 StarterToolLoopModel model = new StarterToolLoopModel();
                 ChatClient.Builder builder = ChatClient.builder(model);

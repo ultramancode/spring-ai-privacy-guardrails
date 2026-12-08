@@ -7,7 +7,7 @@
 [English](README.md) | [한국어](README.ko.md) | [문서](https://ultramancode.github.io/spring-ai-privacy-guardrails/ko/)
 
 <!-- i18n-source: README.md -->
-<!-- i18n-source-sha256: 259b184b2fe0e6821604731e13757f964e8ebbce6c72b7fa26cd503aed279e30 -->
+<!-- i18n-source-sha256: 57390105d14a16a160068f209b592af0599cf0198b051465c8807c72c1232966 -->
 
 **애플리케이션에 개인정보 보호, 도구 권한 제어, 콘텐츠 검사를 적용합니다.**
 
@@ -144,8 +144,9 @@ AuthorizationManager<ToolAuthorizationContext> toolAuthorizationManager() {
 ChatClient chatClient(ChatModel chatModel, GuardrailsChatClientFactory guardrailsChatClientFactory,
         ToolCallback customerLookupToolCallback) {
     // 원문 공개(Disclosure): customerLookup 도구에 이메일 원문만 전달
-    ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.allowEntityTypesByToolName(
-            Map.of("customerLookup", List.of("EMAIL_ADDRESS")));
+    ToolDisclosurePolicy toolDisclosurePolicy = ToolDisclosurePolicy.builder()
+            .tool("customerLookup", "EMAIL_ADDRESS")
+            .build();
     GuardrailsPolicy.Privacy privacySettings = GuardrailsPolicy.Privacy.builder()
             .toolDisclosurePolicy(toolDisclosurePolicy)
             .build();
@@ -161,7 +162,7 @@ ChatClient chatClient(ChatModel chatModel, GuardrailsChatClientFactory guardrail
 ```
 
 권한 정책은 현재 사용자의 `ADMIN` 역할을 확인합니다.
-원문 공개 맵은 등록한 도구 이름을 키로, 원문 공개를 허용할 개인정보 유형 목록을 값으로 사용합니다.
+원문 공개 정책에는 등록한 도구 이름과 그 도구에 원문을 공개할 개인정보 유형을 적습니다.
 콘텐츠 검사 항목은 선택한 검사기와 설정에 따라 달라집니다.
 
 인증된 요청에서 이 클라이언트를 호출합니다.

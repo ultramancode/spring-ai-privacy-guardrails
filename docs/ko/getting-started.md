@@ -8,7 +8,7 @@ description: >-
 [English](../getting-started.md) | **한국어**
 
 <!-- i18n-source: docs/getting-started.md -->
-<!-- i18n-source-sha256: d9c5dc1621becdcc986d50606b6dc08c4861df720fdf2bd866818dca5d5f9564 -->
+<!-- i18n-source-sha256: 3de73e27096581d4f64fc8352067605c4e56b650cd69b6101cf66e8e9949246d -->
 
 `GuardrailsChatClientFactory`로 `ChatClient`를 생성하고,
 `GuardrailsPolicy`에서 애플리케이션에 필요한 기능을 선택합니다.
@@ -129,7 +129,7 @@ AuthorizationManager<ToolAuthorizationContext> toolAuthorizationManager() {
 ```
 
 도구 권한 검사는 애플리케이션의 Spring Security 설정에서 제공하는 요청의 `Authentication`을 사용합니다.
-도구마다 다른 권한을 적용하려면 [권한 관리자 클래스](security.md#권한-정책-정의)를 구현합니다.
+도구마다 다른 권한을 적용하려면 [`ToolAuthorizationPolicy`](security.md#권한-정책-정의)를 사용합니다.
 
 <a id="content-inspection"></a>
 

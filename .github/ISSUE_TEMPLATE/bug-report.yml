@@ -36,4 +36,5 @@ body:
         - Local rules (RULES)
         - Presidio
         - OpenNLP
+        - ONNX
         - Custom analyzer

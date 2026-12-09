@@ -8,7 +8,7 @@ description: >-
 [English](../configuration.md) | **한국어**
 
 <!-- i18n-source: docs/configuration.md -->
-<!-- i18n-source-sha256: 96698789be97480355b4e29e22662d03f9ae9e2c01ac5c26d5ee258d059fa1d8 -->
+<!-- i18n-source-sha256: c3dbfa5b1ba2d76741216bd395240c6d5bd56fd87c8a7624fb4eda240c144e63 -->
 
 `GuardrailsChatClientFactory`로 클라이언트마다 개인정보 보호, 콘텐츠 검사,
 도구 권한 검사를 선택합니다. 개인정보 보호를 선택하면 Spring AI를 통해 등록한
@@ -26,7 +26,7 @@ Guardrails 모듈은 같은 버전을 사용하세요. 이 스타터는 개인�
 포함하지만 Spring Security, ONNX Runtime, Presidio와 검사 백엔드는 포함하지 않습니다.
 
 추가 분석기로 개인정보를 탐지하려면 [Presidio](privacy.md#presidio-분석기)나
-[OpenNLP](privacy.md#opennlp-분석기) 스타터를 추가합니다.
+[OpenNLP](privacy.md#opennlp-분석기) 스타터, 또는 [ONNX](privacy.md#onnx-분석기) 모듈을 추가합니다.
 
 | 선택한 기능 | 필수 구성 요소 | 설정 |
 | --- | --- | --- |

@@ -75,7 +75,7 @@ flowchart LR
 
     subgraph PRIVACY["Privacy"]
         SAI["spring-ai"] --> CORE["core"]
-        ANALYZERS["presidio<br/>opennlp"] --> CORE
+        ANALYZERS["presidio<br/>opennlp<br/>onnx"] --> CORE
     end
 
     subgraph SECURITY["Tool authorization"]
@@ -108,7 +108,7 @@ and a tool-authorization policy are configured.
 | `inspection-spring-ai` | Applies model-input and final-output content inspection. Uses `inspection-core` and `spring-ai-boundary`. |
 | `spring-ai-boundary` | Composes the shared model-request stages used by privacy, tool authorization and content inspection. |
 | `chat-client` | Combines selected privacy, tool authorization and content inspection features through `GuardrailsChatClientFactory`. Depends on `spring-ai` and `inspection-spring-ai`, and integrates with `spring-security` for tool authorization. |
-| `presidio`, `opennlp` | Use `core` to integrate Presidio services over HTTP and OpenNLP models running in the application JVM. |
+| `presidio`, `opennlp`, `onnx` | Use `core` to integrate Presidio services over HTTP, and OpenNLP and ONNX models running in the application JVM. |
 | `inspection-rules`, `inspection-onnx`, `inspection-openai-compatible` | Provide content-inspection backends based on `inspection-core`. |
 
 The client Spring Boot starter includes the privacy and inspection starters, which configure
@@ -163,7 +163,7 @@ analyzer, the same `core` rules for range validation, entity normalization, and
 overlap resolution still apply. Detection results retain input-text offsets and
 provenance rather than copying PII substrings from the input text.
 
-The provided local rule, Presidio, and OpenNLP analyzers are implemented for safe
+The provided local rule, Presidio, OpenNLP, and ONNX analyzers are implemented for safe
 reuse across concurrent requests. Presidio request timeouts and retries are
 managed through library configuration.
 
@@ -418,14 +418,14 @@ See [Test Support](privacy.md#test-support) for usage.
 
 ## Analyzer Integration
 
-Analyzer integration modules such as Presidio and OpenNLP translate analyzer
+Analyzer integration modules such as Presidio, OpenNLP, and ONNX translate analyzer
 detections into the common `PiiAnalyzer` contract. Regardless of which analyzer
 is used, downstream detection resolution and per-tool original disclosure
 continue to follow the shared `core` rules.
 
 For a remote analyzer service such as Presidio, connection security,
 credentials, and deployment environment follow that service's configuration.
-When the application supplies a model, as with OpenNLP, the selected model can
+When the application supplies a model, as with OpenNLP and ONNX, the selected model can
 affect both detection coverage and quality.
 
 See [Privacy Protection](privacy.md) for analyzer configuration.

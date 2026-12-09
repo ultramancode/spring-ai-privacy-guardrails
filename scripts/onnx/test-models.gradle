@@ -1,0 +1,40 @@
+// Models that the default test task of the ONNX analyzer module downloads.
+def defaultModels = ['gravitee-bert-small-pii-detection', 'koelectra-ko-pii-ner']
+// Models that only largeModelTest downloads.
+def largeModels = ['openmed-pii-superclinical-small']
+
+def modelsDirectory = file('.gradle/onnx-pii-models')
+// Directory of each model's pinned revision, by manifest name. Tests read their model files from it.
+def modelDirectories = [:]
+ext.onnxPiiTestModelDirectories = modelDirectories
+
+// registerPinnedModelTask is defined in scripts/pinned-model.gradle, which build.gradle applies first.
+def registerModel = { String name ->
+    def manifestFile = file("scripts/onnx/models/${name}.properties")
+    def manifest = new Properties()
+    manifestFile.withInputStream { manifest.load(it) }
+    // The directory is named after the revision, so files of another revision are not reused.
+    def modelDirectory = new File(modelsDirectory, "${name}/${manifest.revision}")
+    modelDirectories[name] = modelDirectory
+    registerPinnedModelTask(
+            "prepareOnnxPiiTestModel-${name}",
+            manifestFile,
+            modelDirectory,
+            "Downloads and verifies the pinned ONNX analyzer test model ${name}."
+    )
+}
+
+def defaultModelTasks = defaultModels.collect { registerModel(it) }
+def largeModelTasks = largeModels.collect { registerModel(it) }
+
+tasks.register('prepareOnnxPiiTestModels') {
+    group = 'verification'
+    description = 'Downloads and verifies the pinned ONNX analyzer test models.'
+    dependsOn defaultModelTasks
+}
+
+tasks.register('prepareOnnxPiiLargeTestModels') {
+    group = 'verification'
+    description = 'Downloads and verifies the pinned ONNX analyzer test models that are too large for the default test task.'
+    dependsOn largeModelTasks
+}

@@ -30,6 +30,7 @@ You can also [combine analyzers](#detection-and-resolution).
 | --- | --- |
 | [Presidio](#presidio-analyzer) | PII detection through a Presidio service |
 | [OpenNLP](#opennlp-analyzer) | Named entity recognition with models in the application JVM |
+| [ONNX](#onnx-analyzer) | Named entity recognition with ONNX token classification models in the application JVM |
 | [Local rules](#local-rules-and-presets) | Built-in rules or application-defined patterns and validation logic |
 
 To connect another detection model or service, implement `PiiAnalyzer` and register it
@@ -120,7 +121,7 @@ PII categories such as `PERSON` and `EMAIL_ADDRESS` are called entity types in
 configuration and APIs. The library applies entity aliases, detection allowlists,
 confidence floors, excluded values, analyzer selection, and rules for overlapping
 ranges to these results. Positions always refer to the original source text. Local rules,
-Presidio, OpenNLP, and custom `PiiAnalyzer` Spring beans may be combined.
+Presidio, OpenNLP, ONNX, and custom `PiiAnalyzer` Spring beans may be combined.
 
 `UNION` mode runs every configured analyzer and merges their detection results.
 When one overlapping range fully contains another, the containing range keeps
@@ -169,7 +170,7 @@ results from an analyzer that is already registered. To use an analyzer,
 configure `presidio.enabled` or `rules.enabled` as shown above, or register an
 analyzer bean yourself.
 
-Provider IDs identify analyzers, for example `RULES`, `PRESIDIO`, and `OPENNLP`.
+Provider IDs identify analyzers, for example `RULES`, `PRESIDIO`, `OPENNLP`, and `ONNX`.
 They are 1-to-128-character ASCII identifiers made of alphanumeric
 segments separated by single hyphens (`-`) or underscores (`_`). The `core`
 module treats provider IDs case-insensitively and canonicalizes them to
@@ -376,7 +377,7 @@ values and replaces that part of the selection.
 
 ### Execution and Limits
 
-Selected rules execute as one `RULES` provider and can run alongside Presidio and OpenNLP.
+Selected rules execute as one `RULES` provider and can run alongside Presidio, OpenNLP, and ONNX.
 Excluding a local rule affects only that rule. A rule exception or invalid result fails the
 entire RULES call and follows the configured provider failure policy. Accepted results must
 use declared entity types and valid, nonempty ranges within the source text.
@@ -578,6 +579,199 @@ The
 [runnable sample guide](https://github.com/ultramancode/spring-ai-privacy-guardrails/blob/v0.6.0/samples/spring-ai-demo/README.md#optional-jvm-only-opennlp-adapter)
 shows how to prepare models, configure the application, and run a live
 integration test.
+
+## ONNX Analyzer
+
+The ONNX analyzer runs a named entity recognition (NER) model inside the application JVM,
+without a separate server. Such a model reads a text and marks the parts that are names,
+phone numbers and similar values. Hugging Face lists these models under the task
+Token Classification. The model file is in the ONNX format and runs on the CPU through
+ONNX Runtime. The selected model determines what is detected and how well.
+The module is available from version 0.7.0.
+
+Gradle:
+
+```gradle
+implementation "io.github.ultramancode:spring-ai-privacy-guardrails-onnx:0.7.0"
+```
+
+Maven:
+
+```xml
+<dependency>
+    <groupId>io.github.ultramancode</groupId>
+    <artifactId>spring-ai-privacy-guardrails-onnx</artifactId>
+    <version>0.7.0</version>
+</dependency>
+```
+
+Prepare three files of one model:
+
+| File | Role |
+| --- | --- |
+| The ONNX model, usually `model.onnx` | The model itself |
+| `tokenizer.json` | How the model splits a text into tokens. A token is a word or a piece of a word |
+| `config.json` | The model's settings, including the names of its labels |
+
+Download them from the model's repository on Hugging Face. The table under
+[Verified Models](#verified-models) lists the models that the library is tested with.
+Some repositories keep part of the model in extra files next to the ONNX file, such as
+`model.onnx_data`. Keep those files in the same directory.
+The example loads the files from `models/pii`, relative to the application's working directory.
+
+Register the analyzer as a Spring bean alongside the client starter:
+
+```java
+@Bean(destroyMethod = "close")
+OnnxPiiAnalyzer onnxPiiAnalyzer() {
+    Path directory = Path.of("models/pii");
+    return new OnnxPiiAnalyzer(OnnxPiiAnalyzerConfig.builder()
+        .model(directory.resolve("model.onnx"))
+        .tokenizer(directory.resolve("tokenizer.json"))
+        .modelConfig(directory.resolve("config.json"))
+        .labelMapping("NAME", "PERSON")
+        .labelMapping("PHONE", "PHONE_NUMBER")
+        .labelMapping("RRN", "KR_RRN")
+        .labelsToIgnore("QUANTITY", "TIME")
+        .build());
+}
+```
+
+The labels come from the model's `config.json`. Open the file and find `id2label`,
+which looks like this:
+
+```json
+"id2label": {
+  "0": "O",
+  "1": "B-NAME",
+  "2": "I-NAME",
+  "3": "B-PHONE",
+  "4": "I-PHONE"
+}
+```
+
+`B-NAME` and `I-NAME` are one label, `NAME`. The model reads a text as a sequence of
+tokens. It puts `B-` on the first token of a value and `I-` on the tokens that follow.
+`O` means that a token is not part of a detection. In the settings, write a label without
+the prefix and spell it as the file does. The example above assumes a model with the
+labels `NAME`, `PHONE`, `RRN`, `CARD_NUMBER`, `QUANTITY` and `TIME`.
+
+The analyzer reports every label that the model predicts:
+
+- `labelMapping(label, entityType)` reports a label under another entity type. You can use
+  any valid entity label as an entity type, such as `EMPLOYEE_ID`.
+- A label that is not mapped is reported under its own name in uppercase. English letters
+  and digits are kept, and anything between them becomes one underscore. A label
+  `first-name` is reported as `FIRST_NAME`. A label that already has this form, such as
+  `CARD_NUMBER` in the example, is reported unchanged. A label without an English letter
+  or digit is reported as `PII`. Map such a label to give it a name.
+- `labelsToIgnore(labels)` leaves labels out of the result.
+
+Check the labels in the model's `config.json`. Ignore those that are not personal data
+in your application, such as quantities and times in the example.
+
+The analyzer holds memory outside the Java heap, which the garbage collector does not
+free. Close the analyzer when it is no longer used. Register it as a Spring bean with
+`destroyMethod = "close"`, or use try-with-resources when managing its lifetime directly.
+
+### Model Requirements
+
+The analyzer runs token classification models of the following form. You do not need to
+check a model by hand. A model that does not fit fails at startup with an
+`IllegalArgumentException` that names the cause.
+
+| Component | Supported form |
+| --- | --- |
+| Inputs | The model takes token IDs as `input_ids`. If it also takes `attention_mask` or `token_type_ids`, the analyzer creates those values and passes them as well |
+| Output | A score for each label of each token, called logits. The output is named `logits` or is the model's only output |
+| Labels | The `id2label` map in `config.json`, with BIO labels such as `O`, `B-NAME` and `I-NAME`. Labels without a prefix, such as `NAME`, also work. Consecutive tokens with the same label then form one value |
+| Tokenizer | A Hugging Face `tokenizer.json` |
+
+In the shapes that ONNX tools show, the inputs are `[batch, sequence]` and the output is
+`[batch, sequence, labels]`. `batch` is the number of token lists in one model run. The analyzer
+splits a long text into parts of up to `windowSize` tokens and runs the model on one part at a
+time, so `batch` is always 1. `sequence` is the number of tokens in the list and must not be
+fixed in the model. Inputs hold INT64 or INT32 values, and the output holds FLOAT values.
+
+Two kinds of models are not supported:
+
+- A model with a fixed input length, which accepts only one exact number of tokens.
+  Use an ONNX file that was exported without a fixed length.
+- A model whose labels have other prefixes than `B-` and `I-`, such as `E-NAME` and
+  `S-NAME`. This labeling scheme is called BIOES.
+
+The library does not convert models to ONNX. Use an ONNX file published for the model,
+or export one with the tools its author recommends.
+
+### Analyzer Settings
+
+Set these values through `OnnxPiiAnalyzerConfig.builder()`.
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `providerId` | `ONNX` | Provider ID of the analyzer. Analyzers that run together need different provider IDs. |
+| `windowSize` | `512` | Maximum number of tokens that the model reads at once. The count includes the marker tokens that the tokenizer puts at the start and end of every input, usually two. Keep it within the input length that the model's documentation states. A value above `max_position_embeddings` in `config.json` fails at startup. |
+| `overlapSize` | A quarter of `windowSize` | A text that is longer than `windowSize` is read in several parts. This is the number of tokens that one part shares with the next. It must be smaller than `windowSize` minus the marker tokens. |
+| `intraOpThreads` | `2` | Number of CPU threads that one model run uses. |
+| `timeout` | 30 seconds | Time allowed to analyze one text. Analysis time grows with the length of the text. The values of a structured JSON document that are analyzed in one batch share this time. A batch holds up to `processing.max-analysis-segments` values. |
+
+A text that is longer than `windowSize` is analyzed in overlapping parts.
+Detections of different parts that overlap are combined by the rules for overlapping
+ranges in [Detection and Resolution](#detection-and-resolution). Set `overlapSize` to more
+tokens than the longest value you expect to detect, so that one part contains the whole value.
+
+Each analyzer instance runs one model call at a time, and waiting counts toward `timeout`.
+The analyzer checks the time before each model call. If `timeout` has passed and model calls
+remain, the analysis fails with `ANALYZER_TIMEOUT` and is handled according to
+`analysis.failure-policy`. A model call that is running is not interrupted, so an analysis
+can return after `timeout`. If that call was the last one, its detections are used.
+
+Each detection has a score from 0 to 1 that tells how confident the model is. The model
+gives every token a probability for its label, and the score of a detection is the mean
+over its tokens. To drop detections with low scores, set a confidence floor for the
+analyzer's provider ID, which is `ONNX` unless you set `providerId`:
+
+```yaml
+spring:
+  ai:
+    privacy:
+      analysis:
+        provider-minimum-scores:
+          ONNX: 0.6
+```
+
+To use more than one model, such as one model for each language, register an analyzer
+for each model with its own `providerId`. Map labels that mean the same thing to the same
+entity type in every analyzer. Otherwise a value that two analyzers report under different
+entity types becomes the generic `PII` type. A model can also report detections in text of
+a language it was not trained on, under any of its labels. A confidence floor for that
+model's provider ID removes the ones with low scores. To protect only some entity types,
+list them in `analysis.included-entity-types`.
+
+The model decides which languages are recognized. Choose a model trained for the
+languages in your text. The language setting `analysis.language` has no effect on this
+analyzer.
+
+### Verified Models
+
+The library is tested with the following models. The tests compare the analyzer with the
+Hugging Face `transformers` library in Python. For a text that fits in one model input, they
+compare the detections. For a longer text, they compare the prediction for each token, because
+`transformers` combines the parts of a long text differently.
+
+| Model | Language | Verified with |
+| --- | --- | --- |
+| [`gravitee-io/bert-small-pii-detection`](https://huggingface.co/gravitee-io/bert-small-pii-detection) | English | `model.onnx` in the model repository |
+| [`atonlee/koelectra-ko-pii-ner`](https://huggingface.co/atonlee/koelectra-ko-pii-ner) | Korean | `onnx/model.onnx` in the model repository |
+| [`OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1`](https://huggingface.co/OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1) | English | `model.onnx` in OpenMed's ONNX repository [`OpenMed-PII-SuperClinical-Small-44M-v1-onnx-android`](https://huggingface.co/OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1-onnx-android) |
+
+Verification covers how the library runs a model, not the model's detection quality.
+Evaluate a model on representative application data and check its license before use.
+Another model that meets the [model requirements](#model-requirements) can be used.
+Compare its detections with the model's own reference implementation first.
+See the
+[test model guide](https://github.com/ultramancode/spring-ai-privacy-guardrails/blob/main/scripts/onnx/README.md)
+for the pinned model revisions and the comparison method.
 
 ## Per-Tool Original Disclosure
 

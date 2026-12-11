@@ -58,47 +58,79 @@ final class ModelConfig {
 
     static ModelConfig load(Path modelConfig, Map<String, String> labelMapping, Set<String> labelsToIgnore) {
         JsonObject config = readConfig(modelConfig);
+        String[] labels = readLabels(config);
+        String[] tags = new String[labels.length];
+        boolean[] begins = new boolean[labels.length];
+        String[] entityTypes = new String[labels.length];
+        Set<String> modelTags = new HashSet<>();
+        for (int index = 0; index < labels.length; index++) {
+            String label = labels[index];
+            if (UNSUPPORTED_PREFIXES.stream().anyMatch(label::startsWith)) {
+                throw new IllegalArgumentException(
+                        "ONNX model labels must use the BIO scheme. '" + label + "' has an unsupported prefix");
+            }
+            begins[index] = label.startsWith("B-");
+            boolean hasPrefix = begins[index] || label.startsWith("I-");
+            tags[index] = hasPrefix ? label.substring(2) : label;
+            if (tags[index].isEmpty()) {
+                throw new IllegalArgumentException("ONNX model config.json id2label contains an empty label");
+            }
+            if (!OUTSIDE.equals(tags[index])) {
+                modelTags.add(tags[index]);
+            }
+            entityTypes[index] = reportedEntityType(tags[index], labelMapping, labelsToIgnore);
+        }
+        requireModelLabels("labelMapping", labelMapping.keySet(), modelTags);
+        requireModelLabels("labelsToIgnore", labelsToIgnore, modelTags);
+        return new ModelConfig(tags, begins, entityTypes, readMaxPositions(config));
+    }
+
+    private static JsonObject readConfig(Path modelConfig) {
+        if (!Files.isRegularFile(modelConfig)) {
+            throw new IllegalArgumentException("ONNX model config.json was not found");
+        }
+        JsonObject config;
+        try (Reader reader = Files.newBufferedReader(modelConfig)) {
+            config = JsonUtils.GSON.fromJson(reader, JsonObject.class);
+        } catch (IOException | RuntimeException failure) {
+            throw new IllegalArgumentException("ONNX model config.json could not be read");
+        }
+        if (config == null) {
+            throw new IllegalArgumentException("ONNX model config.json could not be read");
+        }
+        return config;
+    }
+
+    /** Returns the label of each class index as the {@code id2label} map names it. */
+    private static String[] readLabels(JsonObject config) {
         JsonElement id2labelElement = config.get("id2label");
         if (id2labelElement == null || !id2labelElement.isJsonObject()) {
             throw new IllegalArgumentException("ONNX model config.json must contain an id2label map");
         }
         JsonObject id2label = id2labelElement.getAsJsonObject();
-        int labelCount = id2label.size();
-        if (labelCount == 0) {
+        if (id2label.isEmpty()) {
             throw new IllegalArgumentException("ONNX model config.json has an empty id2label map");
         }
-        String[] tags = new String[labelCount];
-        boolean[] begins = new boolean[labelCount];
-        String[] entityTypes = new String[labelCount];
-        Set<String> modelTags = new HashSet<>();
-        for (int index = 0; index < labelCount; index++) {
+        String[] labels = new String[id2label.size()];
+        for (int index = 0; index < labels.length; index++) {
             JsonElement label = id2label.get(Integer.toString(index));
             if (label == null || !label.isJsonPrimitive() || !label.getAsJsonPrimitive().isString()) {
                 throw new IllegalArgumentException(
-                        "ONNX model config.json id2label must name every class index from 0 to " + (labelCount - 1));
+                        "ONNX model config.json id2label must name every class index from 0 to " + (labels.length - 1));
             }
-            String name = label.getAsString();
-            if (UNSUPPORTED_PREFIXES.stream().anyMatch(name::startsWith)) {
-                throw new IllegalArgumentException(
-                        "ONNX model labels must use the BIO scheme. '" + name + "' has an unsupported prefix");
-            }
-            begins[index] = name.startsWith("B-");
-            tags[index] = begins[index] || name.startsWith("I-") ? name.substring(2) : name;
-            if (tags[index].isEmpty()) {
-                throw new IllegalArgumentException("ONNX model config.json id2label contains an empty label");
-            }
-            if (OUTSIDE.equals(tags[index])) {
-                continue;
-            }
-            modelTags.add(tags[index]);
-            if (!labelsToIgnore.contains(tags[index])) {
-                String mappedEntityType = labelMapping.get(tags[index]);
-                entityTypes[index] = mappedEntityType != null ? mappedEntityType : ownEntityType(tags[index]);
-            }
+            labels[index] = label.getAsString();
         }
-        requireModelLabels("labelMapping", labelMapping.keySet(), modelTags);
-        requireModelLabels("labelsToIgnore", labelsToIgnore, modelTags);
-        return new ModelConfig(tags, begins, entityTypes, readMaxPositions(config));
+        return labels;
+    }
+
+    /** Returns the entity type reported for a tag, or null when the tag is not reported. */
+    private static String reportedEntityType(
+            String tag, Map<String, String> labelMapping, Set<String> labelsToIgnore) {
+        if (OUTSIDE.equals(tag) || labelsToIgnore.contains(tag)) {
+            return null;
+        }
+        String mappedEntityType = labelMapping.get(tag);
+        return mappedEntityType != null ? mappedEntityType : ownEntityType(tag);
     }
 
     /**
@@ -125,22 +157,6 @@ final class ModelConfig {
                         + String.join(", ", new TreeSet<>(modelTags)));
             }
         }
-    }
-
-    private static JsonObject readConfig(Path modelConfig) {
-        if (!Files.isRegularFile(modelConfig)) {
-            throw new IllegalArgumentException("ONNX model config.json was not found");
-        }
-        JsonObject config;
-        try (Reader reader = Files.newBufferedReader(modelConfig)) {
-            config = JsonUtils.GSON.fromJson(reader, JsonObject.class);
-        } catch (IOException | RuntimeException failure) {
-            throw new IllegalArgumentException("ONNX model config.json could not be read");
-        }
-        if (config == null) {
-            throw new IllegalArgumentException("ONNX model config.json could not be read");
-        }
-        return config;
     }
 
     private static OptionalInt readMaxPositions(JsonObject config) {

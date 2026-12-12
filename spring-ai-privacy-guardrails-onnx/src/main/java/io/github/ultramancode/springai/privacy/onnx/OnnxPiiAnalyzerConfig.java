@@ -278,8 +278,9 @@ public record OnnxPiiAnalyzerConfig(
          *
          * @return validated settings
          * @throws NullPointerException if a file or the timeout is not set
-         * @throws IllegalArgumentException if the provider ID is not valid, a label is both
-         *                                  mapped and ignored, or a value is out of range
+         * @throws IllegalArgumentException if the provider ID is not valid, a value is out of range,
+         *                                  a label is blank, a label is both mapped and ignored,
+         *                                  or an entity type is not a valid entity label
          */
         public OnnxPiiAnalyzerConfig build() {
             return new OnnxPiiAnalyzerConfig(

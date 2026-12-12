@@ -55,8 +55,7 @@ final class SpanDecoder {
                     for (int index = regionStart; index < token; index++) {
                         scoreSum += scores[index];
                     }
-                    // Rounding in the mean must not push the score past the valid range.
-                    spans.add(new PiiSpan(entityType, start, end, Math.min(1.0, scoreSum / (token - regionStart))));
+                    spans.add(new PiiSpan(entityType, start, end, scoreSum / (token - regionStart)));
                 }
             }
             regionStart = token;

@@ -64,7 +64,7 @@ final class TextTokenizer implements AutoCloseable {
         while (contentEnd > contentStart && specialTokenMask[contentEnd - 1] == 1) {
             contentEnd--;
         }
-        if (contentStart + ids.length - contentEnd != this.specialTokenCount) {
+        if (contentStart + (ids.length - contentEnd) != this.specialTokenCount) {
             throw new IllegalStateException("tokenizer added an unexpected number of special tokens");
         }
 
@@ -93,8 +93,9 @@ final class TextTokenizer implements AutoCloseable {
 
     /**
      * Replaces each surrogate that has no partner with U+FFFD, which keeps every character at its position.
-     * The native tokenizer cannot read such a text as it is. It would read the whole text with
-     * replacement characters and report positions that do not belong to the text.
+     * The native tokenizer cannot read a text that holds such a surrogate as it is. It would turn every
+     * surrogate in the text into several replacement characters, even those of complete emoji, so the
+     * positions after them would no longer match the text.
      */
     private static String withoutUnpairedSurrogates(String text) {
         StringBuilder replaced = null;

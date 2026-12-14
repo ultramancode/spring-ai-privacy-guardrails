@@ -64,11 +64,12 @@ final class TextTokenizer implements AutoCloseable {
         while (contentEnd > contentStart && specialTokenMask[contentEnd - 1] == 1) {
             contentEnd--;
         }
-        if (contentStart + (ids.length - contentEnd) != this.specialTokenCount) {
+        int tokenCount = contentEnd - contentStart;
+        int addedSpecialTokenCount = ids.length - tokenCount;
+        if (addedSpecialTokenCount != this.specialTokenCount) {
             throw new IllegalStateException("tokenizer added an unexpected number of special tokens");
         }
 
-        int tokenCount = contentEnd - contentStart;
         int[] starts = new int[tokenCount];
         int[] ends = new int[tokenCount];
         for (int index = 0; index < tokenCount; index++) {
@@ -80,10 +81,13 @@ final class TextTokenizer implements AutoCloseable {
             ends[index] = span.getEnd();
         }
         return new TokenizedText(
+                // Prefix: special tokens before the text, such as [CLS]
                 Arrays.copyOfRange(ids, 0, contentStart),
                 Arrays.copyOfRange(typeIds, 0, contentStart),
+                // Text tokens
                 Arrays.copyOfRange(ids, contentStart, contentEnd),
                 Arrays.copyOfRange(typeIds, contentStart, contentEnd),
+                // Suffix: special tokens after the text, such as [SEP]
                 Arrays.copyOfRange(ids, contentEnd, ids.length),
                 Arrays.copyOfRange(typeIds, contentEnd, ids.length),
                 starts,
@@ -120,8 +124,11 @@ final class TextTokenizer implements AutoCloseable {
     }
 
     /**
-     * Tokens of one text. The prefix and suffix hold the special tokens added around the text tokens.
-     * {@code starts} and {@code ends} give each text token's position in Unicode code points.
+     * Tokens of one text. For "alice smith" a BERT tokenizer gives {@code [CLS] alice smith [SEP]}.
+     * The prefix holds [CLS], {@code ids} hold alice and smith, and the suffix holds [SEP].
+     * Each type id array has one value for each id of the same part.
+     * {@code starts} and {@code ends} hold one position for each text token, in Unicode code points.
+     * Here they are [0, 6] and [5, 11]. Each end is the position after the token's last character.
      */
     record TokenizedText(
             long[] prefixIds,

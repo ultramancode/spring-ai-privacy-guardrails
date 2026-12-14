@@ -19,13 +19,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * Runs a token classification model on one window of text tokens with ONNX Runtime.
- * The model input holds exactly the window's tokens, so the model must accept any sequence length.
+ * Each model input holds the window's tokens between the special tokens, with no padding.
+ * Its length changes with the window, so the model must accept any sequence length.
  * The owning analyzer serializes access.
  */
 final class TokenClassifier implements AutoCloseable {
@@ -38,8 +38,8 @@ final class TokenClassifier implements AutoCloseable {
 
     private final OrtEnvironment environment;
     private final OrtSession session;
-    /** Whether each model input takes INT32 values instead of INT64, by input name. */
-    private final Map<String, Boolean> int32Inputs;
+    /** Element type of each model input, INT64 or INT32, by input name. */
+    private final Map<String, OnnxJavaType> inputTypes;
     private final String outputName;
     private final int labelCount;
 
@@ -68,7 +68,7 @@ final class TokenClassifier implements AutoCloseable {
             throw new IllegalArgumentException("ONNX model inputs and outputs could not be read");
         }
         try {
-            this.int32Inputs = validateInputs(inputs);
+            this.inputTypes = validateInputs(inputs);
             this.outputName = validateOutput(outputs, labelCount);
         } catch (RuntimeException failure) {
             closeAfterFailure(loadedSession);
@@ -85,11 +85,11 @@ final class TokenClassifier implements AutoCloseable {
         }
     }
 
-    private static Map<String, Boolean> validateInputs(Map<String, NodeInfo> inputs) {
+    private static Map<String, OnnxJavaType> validateInputs(Map<String, NodeInfo> inputs) {
         if (!inputs.containsKey(INPUT_IDS)) {
             throw new IllegalArgumentException("ONNX model must have an input named input_ids");
         }
-        Map<String, Boolean> int32Inputs = new LinkedHashMap<>();
+        Map<String, OnnxJavaType> inputTypes = new HashMap<>();
         for (Map.Entry<String, NodeInfo> input : inputs.entrySet()) {
             String name = input.getKey();
             if (!SUPPORTED_INPUTS.contains(name)) {
@@ -108,9 +108,9 @@ final class TokenClassifier implements AutoCloseable {
             }
             requireSingleBatch(shape[0], "input '" + name + "'");
             requireDynamicSequence(shape[1], "input '" + name + "'");
-            int32Inputs.put(name, tensorInfo.type == OnnxJavaType.INT32);
+            inputTypes.put(name, tensorInfo.type);
         }
-        return Map.copyOf(int32Inputs);
+        return Map.copyOf(inputTypes);
     }
 
     private static String validateOutput(Map<String, NodeInfo> outputs, int labelCount) {
@@ -160,28 +160,29 @@ final class TokenClassifier implements AutoCloseable {
      * Returns the logits of text tokens {@code start} to {@code end - 1}.
      * Each token has {@code labelCount} consecutive values.
      */
-    float[] classify(TokenizedText text, int start, int end) {
-        int prefixLength = text.prefixIds().length;
+    float[] classify(TokenizedText tokens, int start, int end) {
+        int prefixLength = tokens.prefixIds().length;
         int windowLength = end - start;
-        int inputLength = prefixLength + windowLength + text.suffixIds().length;
+        int inputLength = prefixLength + windowLength + tokens.suffixIds().length;
         long[] ids = new long[inputLength];
         long[] typeIds = new long[inputLength];
-        System.arraycopy(text.prefixIds(), 0, ids, 0, prefixLength);
-        System.arraycopy(text.prefixTypeIds(), 0, typeIds, 0, prefixLength);
-        System.arraycopy(text.ids(), start, ids, prefixLength, windowLength);
-        System.arraycopy(text.typeIds(), start, typeIds, prefixLength, windowLength);
-        System.arraycopy(text.suffixIds(), 0, ids, prefixLength + windowLength, text.suffixIds().length);
-        System.arraycopy(text.suffixTypeIds(), 0, typeIds, prefixLength + windowLength, text.suffixIds().length);
+        System.arraycopy(tokens.prefixIds(), 0, ids, 0, prefixLength);
+        System.arraycopy(tokens.prefixTypeIds(), 0, typeIds, 0, prefixLength);
+        System.arraycopy(tokens.ids(), start, ids, prefixLength, windowLength);
+        System.arraycopy(tokens.typeIds(), start, typeIds, prefixLength, windowLength);
+        System.arraycopy(tokens.suffixIds(), 0, ids, prefixLength + windowLength, tokens.suffixIds().length);
+        System.arraycopy(tokens.suffixTypeIds(), 0, typeIds, prefixLength + windowLength, tokens.suffixIds().length);
         long[] attentionMask = new long[inputLength];
         Arrays.fill(attentionMask, 1);
 
         Map<String, OnnxTensor> inputTensors = new HashMap<>();
         try {
-            for (Map.Entry<String, Boolean> input : this.int32Inputs.entrySet()) {
+            for (Map.Entry<String, OnnxJavaType> input : this.inputTypes.entrySet()) {
                 long[] values = switch (input.getKey()) {
                     case INPUT_IDS -> ids;
                     case ATTENTION_MASK -> attentionMask;
-                    default -> typeIds;
+                    case TOKEN_TYPE_IDS -> typeIds;
+                    default -> throw new IllegalStateException("unsupported model input " + input.getKey());
                 };
                 inputTensors.put(input.getKey(), createInputTensor(values, input.getValue()));
             }
@@ -212,9 +213,9 @@ final class TokenClassifier implements AutoCloseable {
         }
     }
 
-    private OnnxTensor createInputTensor(long[] values, boolean int32) throws OrtException {
+    private OnnxTensor createInputTensor(long[] values, OnnxJavaType type) throws OrtException {
         long[] shape = {1, values.length};
-        if (int32) {
+        if (type == OnnxJavaType.INT32) {
             int[] intValues = new int[values.length];
             for (int index = 0; index < values.length; index++) {
                 intValues[index] = Math.toIntExact(values[index]);

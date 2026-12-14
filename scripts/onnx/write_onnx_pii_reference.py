@@ -163,17 +163,17 @@ def join_tokens(labels, offsets, label_indexes, scores):
         return label[2:] if label.startswith(("B-", "I-")) else label
 
     entities = []
-    region_start = 0
+    span_first_token = 0
     for token in range(1, len(label_indexes) + 1):
-        continues = (token < len(label_indexes) and not labels[label_indexes[token]].startswith("B-")
-                     and tag(token) == tag(region_start))
-        if continues:
+        continues_span = (token < len(label_indexes) and not labels[label_indexes[token]].startswith("B-")
+                          and tag(token) == tag(span_first_token))
+        if continues_span:
             continue
-        if tag(region_start) != "O":
-            entities.append({"label": tag(region_start), "start": offsets[region_start][0],
+        if tag(span_first_token) != "O":
+            entities.append({"label": tag(span_first_token), "start": offsets[span_first_token][0],
                              "end": offsets[token - 1][1],
-                             "score": float(np.mean(scores[region_start:token]))})
-        region_start = token
+                             "score": float(np.mean(scores[span_first_token:token]))})
+        span_first_token = token
     return entities
 
 

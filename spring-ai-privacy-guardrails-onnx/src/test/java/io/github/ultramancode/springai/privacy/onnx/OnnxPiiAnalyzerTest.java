@@ -59,7 +59,7 @@ class OnnxPiiAnalyzerTest {
 
     @Test
     void startsASpanAtAnInsideLabelThatDoesNotContinueTheSameLabel() {
-        // "smith" is I-NAME. It follows a CITY region in the first text and a CODE region in the second.
+        // "smith" is I-NAME. It follows a CITY span in the first text and a CODE span in the second.
         try (OnnxPiiAnalyzer analyzer = new OnnxPiiAnalyzer(SyntheticModel.config().build())) {
             String afterCity = "seoul smith";
             List<PiiSpan> spans = analyzer.analyze(afterCity, OPTIONS, LIMITS);
@@ -104,7 +104,7 @@ class OnnxPiiAnalyzerTest {
         try (OnnxPiiAnalyzer analyzer = new OnnxPiiAnalyzer(SyntheticModel.config().labelsToIgnore("CODE").build())) {
             List<PiiSpan> spans = analyzer.analyze(text, OPTIONS, LIMITS);
 
-            // The ignored region still separates "alice" from "orphan".
+            // The ignored CODE span still separates "alice" from "orphan".
             assertThat(spans).hasSize(3);
             assertSpan(text, spans.get(0), "PERSON", "alice", SyntheticModel.SCORE);
             assertSpan(text, spans.get(1), "PERSON", "orphan", SyntheticModel.SCORE);

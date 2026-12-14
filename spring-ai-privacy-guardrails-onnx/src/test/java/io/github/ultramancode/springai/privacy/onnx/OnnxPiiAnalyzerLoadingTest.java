@@ -157,7 +157,7 @@ class OnnxPiiAnalyzerLoadingTest {
 
     @Test
     void readsLabelsWithoutAPrefixAsContinuingTheSameLabel() throws IOException {
-        // Classes 1 and 2 share the label NAME, so "alice smith" is one region. Class 5 has its own label.
+        // Classes 1 and 2 share the label NAME, so "alice smith" is one span. Class 5 has its own label.
         Path config = writeConfig("""
                 {"id2label": {"0": "O", "1": "NAME", "2": "NAME", "3": "CITY", "4": "CITY",
                               "5": "CODE", "6": "I-CODE"}}

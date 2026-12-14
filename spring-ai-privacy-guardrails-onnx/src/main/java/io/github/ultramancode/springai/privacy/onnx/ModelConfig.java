@@ -23,7 +23,7 @@ import java.util.TreeSet;
  * Values read from a token classification model's config.json.
  * The {@code id2label} map names the output classes. Labels follow the BIO scheme:
  * {@code O}, {@code B-NAME} and {@code I-NAME}.
- * A label without a prefix continues a region of the same label, as an {@code I-} label does.
+ * A label without a prefix, such as {@code NAME}, continues a span as {@code I-NAME} does.
  * A label is reported under its mapped entity type, or under its own name when it is not mapped.
  * An ignored label and {@code O} are not reported.
  * {@code max_position_embeddings}, when present, limits the size of one model input.
@@ -35,7 +35,7 @@ final class ModelConfig {
 
     /** Label without its B- or I- prefix, by class index. */
     private final String[] tags;
-    /** Whether the class starts a new region, by class index. */
+    /** Whether the class starts a new span, by class index. */
     private final boolean[] begins;
     /** Entity type reported for the class, or null when the class is not reported, by class index. */
     private final String[] entityTypes;

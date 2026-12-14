@@ -3,15 +3,9 @@ package io.github.ultramancode.springai.privacy.onnx;
 import ai.djl.huggingface.tokenizers.Encoding;
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer;
 import ai.djl.huggingface.tokenizers.jni.CharSpan;
-import ai.djl.util.JsonUtils;
-import com.google.gson.JsonNull;
-import com.google.gson.JsonObject;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -31,18 +25,12 @@ final class TextTokenizer implements AutoCloseable {
             throw new IllegalArgumentException("ONNX model tokenizer.json was not found");
         }
         HuggingFaceTokenizer loadedTokenizer = null;
-        try (Reader reader = Files.newBufferedReader(tokenizerPath)) {
-            JsonObject tokenizerJson = JsonUtils.GSON.fromJson(reader, JsonObject.class);
-            tokenizerJson.add("truncation", JsonNull.INSTANCE);
-            tokenizerJson.add("padding", JsonNull.INSTANCE);
-            // Loading the JSON directly keeps its normalization rules without DJL's Java preprocessing.
-            try (InputStream input = new ByteArrayInputStream(
-                    tokenizerJson.toString().getBytes(StandardCharsets.UTF_8))) {
-                loadedTokenizer = HuggingFaceTokenizer.newInstance(input, Map.of(
-                        "padding", "false",
-                        "truncation", "false",
-                        "addSpecialTokens", "true"));
-            }
+        // Loading the JSON directly keeps its normalization rules without DJL's Java preprocessing.
+        try (InputStream input = Files.newInputStream(tokenizerPath)) {
+            loadedTokenizer = HuggingFaceTokenizer.newInstance(input, Map.of(
+                    "padding", "false",
+                    "truncation", "false",
+                    "addSpecialTokens", "true"));
             // An empty text yields only the special tokens that every model input carries.
             this.specialTokenCount = loadedTokenizer.encode("").getIds().length;
             this.tokenizer = loadedTokenizer;
@@ -118,7 +106,7 @@ final class TextTokenizer implements AutoCloseable {
                 if (replaced == null) {
                     replaced = new StringBuilder(text);
                 }
-                replaced.setCharAt(index, '�');
+                replaced.setCharAt(index, '\uFFFD');
             }
         }
         return replaced == null ? text : replaced.toString();

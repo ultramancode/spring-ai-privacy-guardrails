@@ -13,7 +13,8 @@ import java.util.Map;
 
 /**
  * Tokenizes a whole text with the model's tokenizer.json.
- * Truncation and padding saved in the file are turned off because the analyzer builds its own model inputs.
+ * The analyzer splits the tokens into windows and builds each model input itself,
+ * so truncation and padding saved in the file are turned off.
  */
 final class TextTokenizer implements AutoCloseable {
 
@@ -31,7 +32,7 @@ final class TextTokenizer implements AutoCloseable {
                     "padding", "false",
                     "truncation", "false",
                     "addSpecialTokens", "true"));
-            // An empty text yields only the special tokens that every model input carries.
+            // An empty text gives only the special tokens, such as [CLS] and [SEP].
             this.specialTokenCount = loadedTokenizer.encode("").getIds().length;
             this.tokenizer = loadedTokenizer;
         } catch (IOException | RuntimeException failure) {

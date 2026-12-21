@@ -1,0 +1,34 @@
+description = 'In-process ONNX token classification analyzer adapter for Spring AI Privacy Guardrails.'
+
+dependencies {
+    api project(':spring-ai-privacy-guardrails-core')
+    implementation "ai.djl:api:${providers.gradleProperty('djlVersion').get()}"
+    implementation "ai.djl.huggingface:tokenizers:${providers.gradleProperty('djlVersion').get()}"
+    implementation "com.microsoft.onnxruntime:onnxruntime:${providers.gradleProperty('onnxRuntimeVersion').get()}"
+}
+
+tasks.withType(Test).configureEach {
+    // Each test model is read from the directory of the revision that its manifest pins.
+    rootProject.onnxPiiTestModelDirectories.each { name, directory ->
+        systemProperty "onnx.test.model.${name}", directory.absolutePath
+    }
+}
+
+tasks.named('test') {
+    useJUnitPlatform { excludeTags 'large-model' }
+    dependsOn rootProject.tasks.named('prepareOnnxPiiTestModels')
+    inputs.files(rootProject.fileTree('scripts/onnx/models'))
+    // Both ONNX modules run models on every CPU core they are given, and the inspection tests
+    // have deadlines. Running the two test tasks one after the other keeps those deadlines stable.
+    mustRunAfter ':spring-ai-privacy-guardrails-inspection-onnx:test'
+}
+
+tasks.register('largeModelTest', Test) {
+    description = 'Compares the analyzer with reference outputs of models that are too large for the test task.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'large-model' }
+    dependsOn rootProject.tasks.named('prepareOnnxPiiLargeTestModels')
+    outputs.upToDateWhen { false }
+}

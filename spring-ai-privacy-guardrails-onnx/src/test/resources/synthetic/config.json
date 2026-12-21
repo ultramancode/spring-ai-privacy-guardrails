@@ -1,0 +1,12 @@
+{
+  "id2label": {
+    "0": "O",
+    "1": "B-NAME",
+    "2": "I-NAME",
+    "3": "B-CITY",
+    "4": "I-CITY",
+    "5": "B-CODE",
+    "6": "I-CODE"
+  },
+  "max_position_embeddings": 64
+}

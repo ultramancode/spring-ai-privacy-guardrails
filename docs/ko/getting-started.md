@@ -8,7 +8,7 @@ description: >-
 [English](../getting-started.md) | **한국어**
 
 <!-- i18n-source: docs/getting-started.md -->
-<!-- i18n-source-sha256: 0021ffde71b96e08e32ddf3ff16e31ec3463442d25c3293c8773d048d875f5bb -->
+<!-- i18n-source-sha256: 1d3bd11e46052d5588cd5a80f0dc11dc9a76ced4261401c4a1b1117490bd7ed9 -->
 
 `GuardrailsChatClientFactory`로 `ChatClient`를 생성하고,
 `GuardrailsPolicy`에서 애플리케이션에 필요한 기능을 선택합니다.
@@ -71,6 +71,7 @@ Maven은 기본으로 Central을 사용합니다. `pom.xml`의 `dependencies`에
 | --- | --- |
 | [Presidio](privacy.md#presidio-분석기) | Presidio 서비스를 통한 개인정보 탐지 |
 | [OpenNLP](privacy.md#opennlp-분석기) | 애플리케이션 JVM 내부의 모델로 개체명 인식 |
+| [ONNX](privacy.md#onnx-분석기) | 애플리케이션 JVM 내부의 ONNX 토큰 분류 모델로 개체명 인식 |
 | [로컬 규칙](privacy.md#로컬-규칙과-프리셋) | 내장 규칙 또는 애플리케이션에서 정의한 패턴·검증 로직 |
 
 [여러 분석기를 조합](privacy.md#탐지와-해석)할 수도 있습니다.

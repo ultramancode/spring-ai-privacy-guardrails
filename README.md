@@ -192,7 +192,7 @@ Final-response protection and inspection are separate opt-in [output policies](h
 | Need | Next step |
 | --- | --- |
 | Detect your own employee or customer identifiers | [Java rules and presets](https://ultramancode.github.io/spring-ai-privacy-guardrails/privacy/#local-rules-and-presets) |
-| Broader detection or NER models | [Presidio and OpenNLP choices](https://ultramancode.github.io/spring-ai-privacy-guardrails/privacy/#choose-an-analyzer) |
+| Broader detection or NER models | [Presidio, OpenNLP and ONNX choices](https://ultramancode.github.io/spring-ai-privacy-guardrails/privacy/#choose-an-analyzer) |
 | Per-user tool visibility and execution | [Spring Security setup](https://ultramancode.github.io/spring-ai-privacy-guardrails/security/#add-the-spring-boot-starter) |
 | Input and optional output inspection | [Content inspection setup](https://ultramancode.github.io/spring-ai-privacy-guardrails/inspection/#set-up-input-inspection) |
 | Tokenize, redact or block PII in the final answer | [Output protection](https://ultramancode.github.io/spring-ai-privacy-guardrails/privacy/#output-policy-and-streaming) |

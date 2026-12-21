@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /** Owns the case-insensitive identifier contract shared by PII analyzer providers. */
-final class PiiProviderId {
+public final class PiiProviderId {
 
     private static final int MAX_LENGTH = 128;
     private static final Pattern SYNTAX = Pattern.compile(
@@ -16,10 +16,15 @@ final class PiiProviderId {
 
     /**
      * Validates a provider ID and returns its uppercase canonical representation.
-     * Only ASCII letter case is insignificant. Whitespace and punctuation are not
-     * repaired.
+     * A provider ID has 1 to 128 characters and consists of ASCII alphanumeric segments
+     * separated by single hyphens or underscores. Only ASCII letter case is insignificant.
+     * Whitespace and punctuation are not repaired.
+     *
+     * @param providerId provider ID to validate
+     * @return canonical uppercase provider ID
+     * @throws IllegalArgumentException if the provider ID is blank, too long, or malformed
      */
-    static String canonicalize(String providerId) {
+    public static String canonicalize(String providerId) {
         if (providerId == null || providerId.isBlank()) {
             throw new IllegalArgumentException("providerId must not be blank");
         }

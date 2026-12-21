@@ -8,7 +8,7 @@ description: >-
 [English](../architecture.md) | **한국어**
 
 <!-- i18n-source: docs/architecture.md -->
-<!-- i18n-source-sha256: dd7cf5b650c6293174e48be1ea007c614cdcccce06079c5d7b72a6a987dd01b3 -->
+<!-- i18n-source-sha256: c4a8221068e9ceeb731955ea818948eaa149dbd1c71d79d93ef799f12e2435f3 -->
 
 ## 책임 범위
 
@@ -72,7 +72,7 @@ flowchart LR
 
     subgraph PRIVACY["개인정보 보호"]
         SAI["spring-ai"] --> CORE["core"]
-        ANALYZERS["presidio<br/>opennlp"] --> CORE
+        ANALYZERS["presidio<br/>opennlp<br/>onnx"] --> CORE
     end
 
     subgraph SECURITY["도구 권한 검사"]
@@ -104,7 +104,7 @@ Spring Boot에서는 Security 스타터와 도구 권한 정책을 구성하면 
 | `inspection-spring-ai` | 모델 입력과 최종 출력의 콘텐츠 검사를 적용합니다. `inspection-core`와 `spring-ai-boundary`를 사용합니다. |
 | `spring-ai-boundary` | 개인정보 보호, 도구 권한과 콘텐츠 검사가 공유하는 모델 요청 단계를 조합합니다. |
 | `chat-client` | `GuardrailsChatClientFactory`로 선택한 개인정보 보호, 도구 권한과 콘텐츠 검사를 조합합니다. `spring-ai`와 `inspection-spring-ai`에 의존하며, 도구 권한 검사는 `spring-security` 모듈과 연동합니다. |
-| `presidio`, `opennlp` | `core` 기반으로 Presidio HTTP 서비스와 애플리케이션 JVM 내부의 OpenNLP 모델을 연동합니다. |
+| `presidio`, `opennlp`, `onnx` | `core` 기반으로 Presidio HTTP 서비스와 애플리케이션 JVM 내부의 OpenNLP·ONNX 모델을 연동합니다. |
 | `inspection-rules`, `inspection-onnx`, `inspection-openai-compatible` | `inspection-core` 기반의 콘텐츠 검사 백엔드를 제공합니다. |
 
 클라이언트 Spring Boot 스타터는 개인정보 보호와 콘텐츠 검사 스타터를 포함해
@@ -155,7 +155,7 @@ API를 제공합니다. 벤치마크와 샘플은 각각 성능 측정과 실행
 입력 원문의 개인정보를 별도로 복사하기보다 입력 원문에서의 위치와 탐지 출처를
 유지합니다.
 
-기본으로 제공하는 로컬 규칙, Presidio와 OpenNLP 분석기는 여러 요청에서 공유해 사용할 수
+기본으로 제공하는 로컬 규칙, Presidio, OpenNLP와 ONNX 분석기는 여러 요청에서 공유해 사용할 수
 있도록 구현되어 있습니다. Presidio의 외부 서비스 호출 제한 시간과 재시도는 라이브러리
 설정으로 관리합니다.
 
@@ -387,12 +387,12 @@ Spring AI 스트리밍 요청이 취소되거나 오류가 발생하면 라이�
 
 ## 분석기 연동 방식
 
-Presidio와 OpenNLP 같은 분석기 연동 모듈은 각 분석기의 탐지 결과를 공통
+Presidio, OpenNLP, ONNX 같은 분석기 연동 모듈은 각 분석기의 탐지 결과를 공통
 `PiiAnalyzer` 계약에 맞게 변환합니다. 어떤 분석기를 사용하더라도 이후의 탐지 결과
 해석과 도구별 원문 공개 정책은 `core`의 공통 규칙을 따릅니다.
 
 Presidio처럼 원격 분석 서비스를 사용하는 경우 연결 보안, 인증 정보와 배포 환경은
-해당 서비스의 구성에 따릅니다. OpenNLP처럼 애플리케이션이 모델을 제공하는 방식에서는
+해당 서비스의 구성에 따릅니다. OpenNLP와 ONNX처럼 애플리케이션이 모델을 제공하는 방식에서는
 사용할 모델에 따라 탐지 대상과 품질이 달라질 수 있습니다.
 
 분석기별 설정은 [개인정보 보호](privacy.md)를 참고하세요.

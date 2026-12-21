@@ -64,6 +64,7 @@ the data your application handles:
 | --- | --- |
 | [Presidio](privacy.md#presidio-analyzer) | PII detection through a Presidio service |
 | [OpenNLP](privacy.md#opennlp-analyzer) | Named entity recognition with models in the application JVM |
+| [ONNX](privacy.md#onnx-analyzer) | Named entity recognition with ONNX token classification models in the application JVM |
 | [Local rules](privacy.md#local-rules-and-presets) | Built-in rules or application-defined patterns and validation logic |
 
 You can also [combine analyzers](privacy.md#detection-and-resolution).

@@ -5,3 +5,4 @@
 *.jpg binary
 *.jpeg binary
 *.gif binary
+*.onnx binary

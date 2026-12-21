@@ -3,7 +3,9 @@ plugins {
     id 'privacy.release'
 }
 
+apply from: 'scripts/pinned-model.gradle'
 apply from: 'scripts/inspection/test-model.gradle'
+apply from: 'scripts/onnx/test-models.gradle'
 
 privacyBuild {
     module('spring-ai-privacy-guardrails-chat-client') { module ->
@@ -98,6 +100,16 @@ privacyBuild {
                 'spring-ai-privacy-guardrails-presidio',
                 'spring-ai-privacy-guardrails-spring-boot-starter'
         )
+    }
+
+    module('spring-ai-privacy-guardrails-onnx') { module ->
+        module.publication(
+                'io.github.ultramancode.springai.privacy.onnx',
+                'Spring AI Privacy Guardrails ONNX Adapter'
+        )
+        module.dependsOnProject 'spring-ai-privacy-guardrails-core'
+        module.denyExternalGroup 'org.springframework'
+        module.springIndependentPublication()
     }
 
     module('spring-ai-privacy-guardrails-spring-ai') { module ->

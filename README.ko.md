@@ -7,7 +7,7 @@
 [English](README.md) | [한국어](README.ko.md) | [문서](https://ultramancode.github.io/spring-ai-privacy-guardrails/ko/)
 
 <!-- i18n-source: README.md -->
-<!-- i18n-source-sha256: 82ac9204618686f1075d2472bc7fdb7db5fbe388b40a2438111ab7866a4c1ed3 -->
+<!-- i18n-source-sha256: 6592e11d3d0fdb45c93e0058ccc633634c9e17275ea0094306f3f3240ad68e17 -->
 
 **애플리케이션에 개인정보 보호, 도구 권한 제어, 콘텐츠 검사를 적용합니다.**
 
@@ -195,7 +195,7 @@ String response = chatClient.prompt()
 | 목적 | 다음 단계 |
 | --- | --- |
 | 사번·고객번호 등 자체 식별자 탐지 | [Java 규칙과 프리셋](https://ultramancode.github.io/spring-ai-privacy-guardrails/ko/privacy/#로컬-규칙과-프리셋) |
-| 더 넓은 탐지 범위 또는 NER 모델 사용 | [Presidio·OpenNLP 선택](https://ultramancode.github.io/spring-ai-privacy-guardrails/ko/privacy/#choose-an-analyzer) |
+| 더 넓은 탐지 범위 또는 NER 모델 사용 | [Presidio·OpenNLP·ONNX 선택](https://ultramancode.github.io/spring-ai-privacy-guardrails/ko/privacy/#choose-an-analyzer) |
 | 사용자별 도구 공개·실행 권한 | [Spring Security 최소 설정](https://ultramancode.github.io/spring-ai-privacy-guardrails/ko/security/#spring-boot-스타터-추가) |
 | 입력 검사와 선택적 출력 검사 | [콘텐츠 검사 최소 설정](https://ultramancode.github.io/spring-ai-privacy-guardrails/ko/inspection/#입력-검사-설정) |
 | 최종 응답의 개인정보 토큰화·마스킹·차단 | [출력 보호](https://ultramancode.github.io/spring-ai-privacy-guardrails/ko/privacy/#출력-정책과-스트리밍) |

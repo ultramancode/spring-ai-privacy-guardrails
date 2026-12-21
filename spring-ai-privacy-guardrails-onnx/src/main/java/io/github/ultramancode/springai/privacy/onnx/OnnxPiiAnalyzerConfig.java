@@ -280,7 +280,7 @@ public record OnnxPiiAnalyzerConfig(
          * Validates the accumulated values and creates immutable settings.
          *
          * @return validated settings
-         * @throws NullPointerException if a file or the timeout is not set
+         * @throws NullPointerException if a file is not set or the timeout is null
          * @throws IllegalArgumentException if the provider ID is not valid, a value is out of range,
          *                                  a label is blank, a label is both mapped and ignored,
          *                                  or an entity type is not a valid entity label

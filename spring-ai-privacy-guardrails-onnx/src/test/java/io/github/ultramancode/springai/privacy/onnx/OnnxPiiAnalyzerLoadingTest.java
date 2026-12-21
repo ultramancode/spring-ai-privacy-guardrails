@@ -47,7 +47,8 @@ class OnnxPiiAnalyzerLoadingTest {
     }
 
     @Test
-    void rejectsATextClassificationModel() {
+    void rejectsAnOutputWithoutASequenceAxis() {
+        // A text classification model returns one row of scores for the whole text, not one for each token.
         assertLoadFailure(SyntheticModel.config("sequence-classification.onnx"),
                 "ONNX model output 'logits' must have the shape [batch, sequence, labels]");
     }
@@ -63,11 +64,11 @@ class OnnxPiiAnalyzerLoadingTest {
         Path config = writeConfig("""
                 {"id2label": {"0": "O", "1": "B-NAME", "2": "I-NAME"}}
                 """);
+        // SyntheticModel.config() maps CITY, which this config.json does not have.
         OnnxPiiAnalyzerConfig.Builder nameOnly = OnnxPiiAnalyzerConfig.builder()
                 .model(SyntheticModel.file("token-table.onnx"))
                 .tokenizer(SyntheticModel.file("tokenizer.json"))
-                .modelConfig(config)
-                .labelMapping("NAME", "PERSON");
+                .modelConfig(config);
         assertLoadFailure(nameOnly, "ONNX model output 'logits' has 7 classes but config.json id2label names 3");
     }
 
@@ -157,7 +158,8 @@ class OnnxPiiAnalyzerLoadingTest {
 
     @Test
     void readsLabelsWithoutAPrefixAsContinuingTheSameLabel() throws IOException {
-        // Classes 1 and 2 share the label NAME, so "alice smith" is one span. Class 5 has its own label.
+        // A label without a B- prefix continues the span before it when the label is the same.
+        // So the second alice joins "alice smith", and tail (I-CODE) joins code (CODE).
         Path config = writeConfig("""
                 {"id2label": {"0": "O", "1": "NAME", "2": "NAME", "3": "CITY", "4": "CITY",
                               "5": "CODE", "6": "I-CODE"}}
@@ -177,9 +179,9 @@ class OnnxPiiAnalyzerLoadingTest {
     }
 
     @Test
-    void writesALabelWithoutAMappingAsAnEntityType() throws IOException {
-        // Entity types hold uppercase letters, digits and single underscores.
-        // A label that has none of these characters is reported as PII.
+    void convertsALabelWithoutAMappingIntoAnEntityType() throws IOException {
+        // English letters and digits are kept in uppercase, and anything between them becomes one underscore.
+        // A label without an English letter or digit, like the Korean one here, is reported as PII.
         Path config = writeConfig("""
                 {"id2label": {"0": "O", "1": "B-first-name", "2": "I-first-name", "3": "B-city.name",
                               "4": "I-city.name", "5": "B-\ucf54\ub4dc", "6": "I-\ucf54\ub4dc"}}

@@ -1,6 +1,6 @@
 """Write the synthetic ONNX models and tokenizers used by the ONNX analyzer unit tests.
 
-Each model predicts a label from the token ID alone, so a test controls the result by choosing words.
+Most models predict a label from the token ID alone, so a test controls the result by choosing words.
 Requires onnx, numpy and tokenizers.
 """
 import json

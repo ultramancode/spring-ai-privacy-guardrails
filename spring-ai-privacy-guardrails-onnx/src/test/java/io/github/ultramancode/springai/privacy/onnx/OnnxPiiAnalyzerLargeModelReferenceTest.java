@@ -10,8 +10,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.util.stream.Stream;
 
 /**
- * Compares the analyzer with the official Python stack on pinned models that are too large for the
- * test task. Run it with {@code ./gradlew :spring-ai-privacy-guardrails-onnx:largeModelTest}.
+ * Compares the analyzer with the official Python stack on a pinned model that is too large to
+ * download in the default test task. Run it with
+ * {@code ./gradlew :spring-ai-privacy-guardrails-onnx:largeModelTest}.
  */
 @Tag("large-model")
 class OnnxPiiAnalyzerLargeModelReferenceTest {

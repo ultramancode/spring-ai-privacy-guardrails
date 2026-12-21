@@ -9,8 +9,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.util.stream.Stream;
 
 /**
- * Compares the analyzer with the official Python stack on the pinned models that the test task downloads.
- * The models are listed in scripts/onnx/models.
+ * Compares the analyzer with the official Python stack on the pinned models that the default test
+ * task downloads. Their revisions are pinned in scripts/onnx/models.
  */
 class OnnxPiiAnalyzerReferenceTest {
 

@@ -27,8 +27,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 /**
- * Reference outputs that scripts/onnx/write_onnx_pii_reference.py recorded for one pinned model
- * with the official tokenizer, ONNX Runtime for Python and the transformers pipeline.
+ * Loads one pinned model and compares this module with the outputs that
+ * scripts/onnx/write_onnx_pii_reference.py recorded for it with the official tokenizer,
+ * ONNX Runtime for Python and the transformers pipeline.
  *
  * <p>The analyzers map no label, so every model label is reported under its own name in
  * uppercase. {@code first_name} becomes the entity type {@code FIRST_NAME}.</p>
@@ -39,8 +40,6 @@ final class ModelReference implements AutoCloseable {
 
     private final JsonObject reference;
     private final Path directory;
-    /** Entity type that each model label is expected to be reported as. */
-    private final Map<String, String> expectedEntityTypes;
     private final int labelCount;
     private final TextTokenizer tokenizer;
     private final TokenClassifier classifier;
@@ -50,18 +49,10 @@ final class ModelReference implements AutoCloseable {
         this.reference = readReference(modelName);
         this.directory = revisionDirectory(modelName, this.reference);
 
-        JsonArray labels = this.reference.getAsJsonArray("labels");
-        this.labelCount = labels.size();
-        this.expectedEntityTypes = new LinkedHashMap<>();
-        for (JsonElement label : labels) {
-            String name = label.getAsString();
-            String tag = name.startsWith("B-") || name.startsWith("I-") ? name.substring(2) : name;
-            if (!tag.equals("O")) {
-                this.expectedEntityTypes.put(tag, tag.toUpperCase(Locale.ROOT));
-            }
-        }
+        this.labelCount = this.reference.getAsJsonArray("labels").size();
         this.tokenizer = new TextTokenizer(this.directory.resolve("tokenizer.json"));
-        this.classifier = new TokenClassifier(this.directory.resolve("model.onnx"), 2, this.labelCount);
+        this.classifier = new TokenClassifier(
+                this.directory.resolve("model.onnx"), OnnxPiiAnalyzerConfig.DEFAULT_INTRA_OP_THREADS, this.labelCount);
     }
 
     static ModelReference load(String modelName) {
@@ -138,16 +129,16 @@ final class ModelReference implements AutoCloseable {
             JsonArray expectedScores = expectedWindow.getAsJsonArray("scores");
             assertThat(window.tokenCount()).isEqualTo(expectedLabels.size());
             for (int token = 0; token < expectedLabels.size(); token++) {
+                int offset = token * this.labelCount;
                 int bestIndex = 0;
-                double exponentialSum = 0;
                 for (int label = 0; label < this.labelCount; label++) {
-                    if (logits[token * this.labelCount + label] > logits[token * this.labelCount + bestIndex]) {
+                    if (logits[offset + label] > logits[offset + bestIndex]) {
                         bestIndex = label;
                     }
                 }
+                double exponentialSum = 0;
                 for (int label = 0; label < this.labelCount; label++) {
-                    exponentialSum += Math.exp(
-                            logits[token * this.labelCount + label] - logits[token * this.labelCount + bestIndex]);
+                    exponentialSum += Math.exp(logits[offset + label] - logits[offset + bestIndex]);
                 }
                 assertThat(bestIndex).as("class of token %s in window %s", token, index)
                         .isEqualTo(expectedLabels.get(token).getAsInt());
@@ -166,7 +157,7 @@ final class ModelReference implements AutoCloseable {
             int expectedStart = text.offsetByCodePoints(0, expected.get("start").getAsInt());
             int expectedEnd = text.offsetByCodePoints(0, expected.get("end").getAsInt());
             assertThat(span.entityType()).as("entity type of span %s", index)
-                    .isEqualTo(this.expectedEntityTypes.get(expected.get("label").getAsString()));
+                    .isEqualTo(expected.get("label").getAsString().toUpperCase(Locale.ROOT));
             assertThat(text.substring(span.start(), span.end())).as("text of span %s", index)
                     .isEqualTo(text.substring(expectedStart, expectedEnd));
             assertThat(span.start()).as("start of span %s", index).isEqualTo(expectedStart);
@@ -177,7 +168,7 @@ final class ModelReference implements AutoCloseable {
     }
 
     /** Returns settings that load this model without mapped or ignored labels. */
-    OnnxPiiAnalyzerConfig.Builder analyzerConfig() {
+    private OnnxPiiAnalyzerConfig.Builder analyzerConfig() {
         return OnnxPiiAnalyzerConfig.builder()
                 .model(this.directory.resolve("model.onnx"))
                 .tokenizer(this.directory.resolve("tokenizer.json"))
@@ -185,7 +176,10 @@ final class ModelReference implements AutoCloseable {
                 .timeout(Duration.ofMinutes(5));
     }
 
-    /** Returns one analyzer for each window size and overlap, so that cases with the same settings share a model. */
+    /**
+     * Returns the analyzer for these window settings. It is created on the first call and reused
+     * by later cases with the same settings, because loading the model is slow.
+     */
     private OnnxPiiAnalyzer analyzer(int windowSize, int overlapSize) {
         return this.analyzers.computeIfAbsent(windowSize + "/" + overlapSize, key ->
                 new OnnxPiiAnalyzer(analyzerConfig().windowSize(windowSize).overlapSize(overlapSize).build()));

@@ -58,6 +58,8 @@ class WindowSpansTest {
         assertThatThrownBy(() -> spans.add(new PiiSpan("LOCATION", 0, 5, 0.9)))
                 .isInstanceOfSatisfying(PrivacyGuardrailException.class, failure ->
                         assertThat(failure.code()).isEqualTo(PrivacyFailureCode.PAYLOAD_LIMIT_EXCEEDED));
-        assertThat(spans.inTextOrder()).hasSize(2);
+        assertThat(spans.inTextOrder()).containsExactly(
+                new PiiSpan("PERSON", 0, 5, 0.95),
+                new PiiSpan("PERSON", 6, 9, 0.9));
     }
 }

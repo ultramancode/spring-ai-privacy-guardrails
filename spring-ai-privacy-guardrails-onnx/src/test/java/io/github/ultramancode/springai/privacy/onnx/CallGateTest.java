@@ -6,6 +6,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -30,10 +32,10 @@ class CallGateTest {
     void aCallerThatWaitsPastItsDeadlineTimesOut() throws Exception {
         CallGate gate = new CallGate(Duration.ofMillis(50), System::nanoTime);
         CountDownLatch started = new CountDownLatch(1);
-        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch releaseCall = new CountDownLatch(1);
         Future<String> running = this.executor.submit(() -> gate.run(Long.MAX_VALUE, () -> {
             started.countDown();
-            await(release);
+            await(releaseCall);
             return "first";
         }));
         assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
@@ -44,20 +46,20 @@ class CallGateTest {
                             assertThat(failure.code()).isEqualTo(PrivacyFailureCode.ANALYZER_TIMEOUT));
             assertThat(calls).hasValue(0);
         } finally {
-            release.countDown();
+            releaseCall.countDown();
         }
         assertThat(running.get(10, TimeUnit.SECONDS)).isEqualTo("first");
-        assertThat(gate.run(gate.newDeadline(), () -> "second")).isEqualTo("second");
+        assertThat(gate.run(gate.newDeadline(), () -> "after timeout")).isEqualTo("after timeout");
     }
 
     @Test
     void aCallerInterruptedWhileWaitingStopsAndKeepsTheInterruptFlag() throws Exception {
         CallGate gate = new CallGate(Duration.ofSeconds(30), System::nanoTime);
         CountDownLatch started = new CountDownLatch(1);
-        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch releaseCall = new CountDownLatch(1);
         this.executor.submit(() -> gate.run(Long.MAX_VALUE, () -> {
             started.countDown();
-            await(release);
+            await(releaseCall);
             return null;
         }));
         assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
@@ -73,13 +75,13 @@ class CallGateTest {
             }
         });
         try {
-            // The waiter has a deadline, so it parks with a timeout while the first call holds the gate.
+            // The waiter has a deadline, so its thread is TIMED_WAITING while the first call holds the gate.
             awaitThreadState(waiter, Thread.State.TIMED_WAITING);
             waiter.get().interrupt();
             assertThat(result.get(10, TimeUnit.SECONDS))
                     .containsExactly(PrivacyFailureCode.ANALYSIS_INTERRUPTED, true);
         } finally {
-            release.countDown();
+            releaseCall.countDown();
         }
     }
 
@@ -87,15 +89,13 @@ class CallGateTest {
     void closeWaitsForTheRunningCallAndReleasesResourcesOnce() throws Exception {
         CallGate gate = new CallGate(Duration.ofSeconds(30), System::nanoTime);
         CountDownLatch started = new CountDownLatch(1);
-        CountDownLatch release = new CountDownLatch(1);
-        AtomicInteger order = new AtomicInteger();
-        AtomicInteger callFinishedAt = new AtomicInteger();
-        AtomicInteger releasedAt = new AtomicInteger();
-        AtomicInteger releases = new AtomicInteger();
+        CountDownLatch releaseCall = new CountDownLatch(1);
+        List<String> events = new CopyOnWriteArrayList<>();
+        Runnable releaseResources = () -> events.add("resources released");
         this.executor.submit(() -> gate.run(Long.MAX_VALUE, () -> {
             started.countDown();
-            await(release);
-            callFinishedAt.set(order.incrementAndGet());
+            await(releaseCall);
+            events.add("call finished");
             return null;
         }));
         assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
@@ -103,21 +103,16 @@ class CallGateTest {
         AtomicReference<Thread> closer = new AtomicReference<>();
         Future<?> closing = this.executor.submit(() -> {
             closer.set(Thread.currentThread());
-            gate.close(() -> {
-                releasedAt.set(order.incrementAndGet());
-                releases.incrementAndGet();
-            });
+            gate.close(releaseResources);
         });
-        // close has no deadline, so it parks without a timeout until the running call leaves the gate.
+        // close has no deadline, so its thread is WAITING until the running call leaves the gate.
         awaitThreadState(closer, Thread.State.WAITING);
-        assertThat(releases).hasValue(0);
-        release.countDown();
+        assertThat(events).isEmpty();
+        releaseCall.countDown();
         closing.get(10, TimeUnit.SECONDS);
-        gate.close(releases::incrementAndGet);
+        gate.close(releaseResources);
 
-        assertThat(callFinishedAt).hasValue(1);
-        assertThat(releasedAt).hasValue(2);
-        assertThat(releases).hasValue(1);
+        assertThat(events).containsExactly("call finished", "resources released");
         assertThatThrownBy(() -> gate.run(gate.newDeadline(), () -> "after close"))
                 .isInstanceOfSatisfying(PrivacyGuardrailException.class, failure ->
                         assertThat(failure.code()).isEqualTo(PrivacyFailureCode.ANALYZER_EXECUTION_FAILED));
@@ -125,7 +120,10 @@ class CallGateTest {
 
     @Test
     void aTimeoutTooLargeForTheClockNeverExpires() {
-        CallGate gate = new CallGate(Duration.ofSeconds(Long.MAX_VALUE), () -> Long.MAX_VALUE - 10);
+        // Converting the timeout to nanoseconds overflows a long, and so does adding it to the clock.
+        // When that happens, CallGate uses Long.MAX_VALUE instead.
+        long now = Long.MAX_VALUE - 10;
+        CallGate gate = new CallGate(Duration.ofSeconds(Long.MAX_VALUE), () -> now);
         assertThat(gate.newDeadline()).isEqualTo(Long.MAX_VALUE);
         assertThat(gate.run(gate.newDeadline(), () -> "done")).isEqualTo("done");
     }

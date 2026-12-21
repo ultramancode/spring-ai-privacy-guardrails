@@ -37,23 +37,23 @@ class OnnxPiiAnalyzerPrivacyServiceTest {
     }
 
     @Test
-    void privacyServiceResolvesTheWindowsOfALongTextToTheSpansOfOneWindow() {
+    void privacyServiceGivesTheSameSpansForSmallWindowsAsForOneWindow() {
         // Windows report an entity whole and also the parts that other windows saw of it.
         // PrivacyService resolves those overlapping spans to the whole entity.
         String text = SyntheticModel.LONG_TEXT;
         // Windows of six text tokens that share two cut some of the two-word entities.
-        OnnxPiiAnalyzerConfig windows = SyntheticModel.config().windowSize(8).overlapSize(2).build();
+        OnnxPiiAnalyzerConfig smallWindows = SyntheticModel.config().windowSize(8).overlapSize(2).build();
         try (OnnxPiiAnalyzer oneWindowAnalyzer = new OnnxPiiAnalyzer(SyntheticModel.config().build());
-                OnnxPiiAnalyzer windowAnalyzer = new OnnxPiiAnalyzer(windows)) {
+                OnnxPiiAnalyzer smallWindowAnalyzer = new OnnxPiiAnalyzer(smallWindows)) {
             List<String> expected = describe(text, new PrivacyService(
                     List.of(oneWindowAnalyzer), PiiAnalysisOptions.defaults()).analyze(text));
             assertThat(expected).hasSizeGreaterThan(10);
 
-            assertThat(windowAnalyzer.analyze(
+            assertThat(smallWindowAnalyzer.analyze(
                     text, PiiAnalysisOptions.defaults(), PrivacyProcessingLimits.defaults()))
                     .hasSizeGreaterThan(expected.size());
             assertThat(describe(text, new PrivacyService(
-                    List.of(windowAnalyzer), PiiAnalysisOptions.defaults()).analyze(text))).isEqualTo(expected);
+                    List.of(smallWindowAnalyzer), PiiAnalysisOptions.defaults()).analyze(text))).isEqualTo(expected);
         }
     }
 
@@ -103,7 +103,7 @@ class OnnxPiiAnalyzerPrivacyServiceTest {
 
     @Test
     void privacyServiceKeepsAnEntityTypeThatIsNotABuiltInType() {
-        // Core reports an unknown entity type as PII unless the analyzer declares it.
+        // Core reports an unknown entity type as PII unless the analyzer's trustedEntityTypes() lists it.
         OnnxPiiAnalyzerConfig config = SyntheticModel.config().labelMapping("CODE", "EMPLOYEE_ID").build();
         try (OnnxPiiAnalyzer analyzer = new OnnxPiiAnalyzer(config)) {
             PrivacyService service = new PrivacyService(List.of(analyzer), PiiAnalysisOptions.defaults());

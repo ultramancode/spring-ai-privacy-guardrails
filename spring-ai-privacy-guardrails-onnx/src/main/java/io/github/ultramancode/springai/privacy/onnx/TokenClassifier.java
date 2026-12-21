@@ -157,22 +157,13 @@ final class TokenClassifier implements AutoCloseable {
     }
 
     /**
-     * Returns the logits of text tokens {@code start} to {@code end - 1}.
+     * Returns the logits of the window's text tokens.
      * Each token has {@code labelCount} consecutive values.
      */
-    float[] classify(TokenizedText tokens, int start, int end) {
-        int prefixLength = tokens.prefixIds().length;
-        int windowLength = end - start;
-        int inputLength = prefixLength + windowLength + tokens.suffixIds().length;
-        long[] ids = new long[inputLength];
-        long[] typeIds = new long[inputLength];
-        System.arraycopy(tokens.prefixIds(), 0, ids, 0, prefixLength);
-        System.arraycopy(tokens.prefixTypeIds(), 0, typeIds, 0, prefixLength);
-        System.arraycopy(tokens.ids(), start, ids, prefixLength, windowLength);
-        System.arraycopy(tokens.typeIds(), start, typeIds, prefixLength, windowLength);
-        System.arraycopy(tokens.suffixIds(), 0, ids, prefixLength + windowLength, tokens.suffixIds().length);
-        System.arraycopy(tokens.suffixTypeIds(), 0, typeIds, prefixLength + windowLength, tokens.suffixIds().length);
-        long[] attentionMask = new long[inputLength];
+    float[] classify(TokenizedText tokens, TokenWindow window) {
+        long[] ids = tokens.inputIds(window);
+        long[] typeIds = tokens.inputTypeIds(window);
+        long[] attentionMask = new long[ids.length];
         Arrays.fill(attentionMask, 1);
 
         Map<String, OnnxTensor> inputTensors = new HashMap<>();
@@ -188,7 +179,7 @@ final class TokenClassifier implements AutoCloseable {
             }
             try (OrtSession.Result result = this.session.run(inputTensors, Set.of(this.outputName))) {
                 OnnxValue output = result.get(this.outputName).orElseThrow();
-                long[] expectedShape = {1, inputLength, this.labelCount};
+                long[] expectedShape = {1, ids.length, this.labelCount};
                 if (!(output instanceof OnnxTensor outputTensor)
                         || outputTensor.getInfo().type != OnnxJavaType.FLOAT
                         || !Arrays.equals(outputTensor.getInfo().getShape(), expectedShape)) {
@@ -198,7 +189,8 @@ final class TokenClassifier implements AutoCloseable {
                             "ONNX model returned an unexpected output type or shape"
                     );
                 }
-                float[] logits = new float[windowLength * this.labelCount];
+                int prefixLength = tokens.prefixIds().length;
+                float[] logits = new float[window.tokenCount() * this.labelCount];
                 outputTensor.getFloatBuffer().position(prefixLength * this.labelCount).get(logits);
                 return logits;
             }

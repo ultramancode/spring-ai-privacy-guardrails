@@ -184,13 +184,12 @@ public final class OnnxPiiAnalyzer implements PiiAnalyzer, AutoCloseable {
         int labelCount = this.modelConfig.size();
         // Collecting stops with a failure as soon as one window adds a span past the limit.
         WindowSpans spans = new WindowSpans(maxSpans);
-        for (TokenWindow window : TokenWindow.plan(tokenCount, this.windowTokenCount, this.overlapSize)) {
+        for (TokenWindow window : TokenWindow.split(tokenCount, this.windowTokenCount, this.overlapSize)) {
             float[] logits = this.callGate.run(
-                    deadline, () -> this.classifier.classify(tokens, window.start(), window.end()));
-            int windowTokens = window.end() - window.start();
-            int[] labelIndexes = new int[windowTokens];
-            double[] scores = new double[windowTokens];
-            for (int token = 0; token < windowTokens; token++) {
+                    deadline, () -> this.classifier.classify(tokens, window));
+            int[] labelIndexes = new int[window.tokenCount()];
+            double[] scores = new double[window.tokenCount()];
+            for (int token = 0; token < window.tokenCount(); token++) {
                 readPrediction(logits, token * labelCount, labelCount, token, labelIndexes, scores);
             }
             this.spanDecoder.decodeWindow(text, starts, ends, window.start(), labelIndexes, scores, spans);

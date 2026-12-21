@@ -144,5 +144,23 @@ final class TextTokenizer implements AutoCloseable {
         int tokenCount() {
             return this.ids.length;
         }
+
+        /** Returns the input_ids of one model input: the prefix, the window's text tokens and the suffix. */
+        long[] inputIds(TokenWindow window) {
+            return withSpecialTokens(this.prefixIds, this.ids, window, this.suffixIds);
+        }
+
+        /** Returns the token_type_ids of one model input, in the same order as {@link #inputIds}. */
+        long[] inputTypeIds(TokenWindow window) {
+            return withSpecialTokens(this.prefixTypeIds, this.typeIds, window, this.suffixTypeIds);
+        }
+
+        private static long[] withSpecialTokens(long[] prefix, long[] textTokens, TokenWindow window, long[] suffix) {
+            long[] input = new long[prefix.length + window.tokenCount() + suffix.length];
+            System.arraycopy(prefix, 0, input, 0, prefix.length);
+            System.arraycopy(textTokens, window.start(), input, prefix.length, window.tokenCount());
+            System.arraycopy(suffix, 0, input, prefix.length + window.tokenCount(), suffix.length);
+            return input;
+        }
     }
 }

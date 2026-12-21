@@ -143,8 +143,8 @@ class Model:
                  "score": float(entity["score"])} for entity in self.pipeline(text)]
 
 
-def plan_windows(token_count, window_token_count, overlap_size):
-    """Mirrors TokenWindow.plan: the (start, end) token range of each window."""
+def split_windows(token_count, window_token_count, overlap_size):
+    """Mirrors TokenWindow.split: the (start, end) token range of each window."""
     step = window_token_count - overlap_size
     windows = []
     start = 0
@@ -222,11 +222,12 @@ def record_case(model, name, text, window_size, overlap_size):
         windows.append({"inputIds": window["input_ids"], "labelIndexes": label_indexes, "scores": scores})
 
     # Decode each window on its own and collect the entities of all windows.
-    plan = plan_windows(len(text_tokens), window_size - special_token_count, overlap_size)
-    if len(plan) != len(windows):
-        raise ValueError(f"{name}: planned {len(plan)} windows but the tokenizer returned {len(windows)}")
+    window_ranges = split_windows(len(text_tokens), window_size - special_token_count, overlap_size)
+    if len(window_ranges) != len(windows):
+        raise ValueError(
+            f"{name}: split_windows returned {len(window_ranges)} windows but the tokenizer returned {len(windows)}")
     window_entities = []
-    for (start, end), window in zip(plan, windows):
+    for (start, end), window in zip(window_ranges, windows):
         if len(window["labelIndexes"]) != end - start:
             raise ValueError(f"{name}: window sizes differ from the tokenizer's")
         window_entities += trimmed(text, join_tokens(

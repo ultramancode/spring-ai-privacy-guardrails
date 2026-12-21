@@ -123,19 +123,19 @@ final class ModelReference implements AutoCloseable {
         }
 
         JsonArray expectedWindows = referenceCase.getAsJsonArray("windows");
-        List<TokenWindow> windows = TokenWindow.plan(
+        List<TokenWindow> windows = TokenWindow.split(
                 tokens.tokenCount(), windowSize - this.tokenizer.specialTokenCount(), overlapSize);
         assertThat(windows).as("window count").hasSize(expectedWindows.size());
         for (int index = 0; index < windows.size(); index++) {
             TokenWindow window = windows.get(index);
             JsonObject expectedWindow = expectedWindows.get(index).getAsJsonObject();
-            assertThat(modelInputIds(tokens, window)).as("input_ids of window %s", index)
+            assertThat(tokens.inputIds(window)).as("input_ids of window %s", index)
                     .isEqualTo(toLongs(expectedWindow.getAsJsonArray("inputIds")));
 
-            float[] logits = this.classifier.classify(tokens, window.start(), window.end());
+            float[] logits = this.classifier.classify(tokens, window);
             JsonArray expectedLabels = expectedWindow.getAsJsonArray("labelIndexes");
             JsonArray expectedScores = expectedWindow.getAsJsonArray("scores");
-            assertThat(window.end() - window.start()).isEqualTo(expectedLabels.size());
+            assertThat(window.tokenCount()).isEqualTo(expectedLabels.size());
             for (int token = 0; token < expectedLabels.size(); token++) {
                 int bestIndex = 0;
                 double exponentialSum = 0;
@@ -189,16 +189,6 @@ final class ModelReference implements AutoCloseable {
     private OnnxPiiAnalyzer analyzer(int windowSize, int overlapSize) {
         return this.analyzers.computeIfAbsent(windowSize + "/" + overlapSize, key ->
                 new OnnxPiiAnalyzer(analyzerConfig().windowSize(windowSize).overlapSize(overlapSize).build()));
-    }
-
-    private static long[] modelInputIds(TokenizedText tokens, TokenWindow window) {
-        int prefixLength = tokens.prefixIds().length;
-        int windowLength = window.end() - window.start();
-        long[] ids = new long[prefixLength + windowLength + tokens.suffixIds().length];
-        System.arraycopy(tokens.prefixIds(), 0, ids, 0, prefixLength);
-        System.arraycopy(tokens.ids(), window.start(), ids, prefixLength, windowLength);
-        System.arraycopy(tokens.suffixIds(), 0, ids, prefixLength + windowLength, tokens.suffixIds().length);
-        return ids;
     }
 
     private static long[] toLongs(JsonArray values) {

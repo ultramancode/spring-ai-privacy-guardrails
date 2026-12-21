@@ -685,7 +685,7 @@ check a model by hand. A model that does not fit fails at startup with an
 | Inputs | The model takes token IDs as `input_ids`. If it also takes `attention_mask` or `token_type_ids`, the analyzer creates those values and passes them as well |
 | Output | A score for each label of each token, called logits. The output is named `logits` or is the model's only output |
 | Labels | The `id2label` map in `config.json`, with BIO labels such as `O`, `B-NAME` and `I-NAME`. Labels without a prefix, such as `NAME`, also work. Consecutive tokens with the same label then form one value |
-| Tokenizer | A Hugging Face `tokenizer.json` |
+| Tokenizer | A Hugging Face `tokenizer.json`. The analyzer does not read `tokenizer_config.json` |
 
 In the shapes that ONNX tools show, the inputs are `[batch, sequence]` and the output is
 `[batch, sequence, labels]`. `batch` is the number of token lists in one model run. The analyzer

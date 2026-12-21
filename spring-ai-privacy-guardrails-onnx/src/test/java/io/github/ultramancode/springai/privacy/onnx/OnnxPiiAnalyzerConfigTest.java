@@ -149,7 +149,7 @@ class OnnxPiiAnalyzerConfigTest {
     }
 
     @Test
-    void toStringLeavesOutFilePaths() {
+    void toStringHidesFilePaths() {
         assertThat(builder().build().toString())
                 .doesNotContain("private-directory")
                 .contains("providerId=ONNX", "windowSize=512", "NAME=PERSON");

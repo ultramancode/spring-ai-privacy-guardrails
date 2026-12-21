@@ -99,7 +99,7 @@ class OnnxPiiAnalyzerTest {
     }
 
     @Test
-    void leavesIgnoredLabelsOutOfTheResult() {
+    void doesNotReportIgnoredLabels() {
         String text = "alice code tail orphan in seoul";
         try (OnnxPiiAnalyzer analyzer = new OnnxPiiAnalyzer(SyntheticModel.config().labelsToIgnore("CODE").build())) {
             List<PiiSpan> spans = analyzer.analyze(text, OPTIONS, LIMITS);
@@ -164,7 +164,7 @@ class OnnxPiiAnalyzerTest {
     }
 
     @Test
-    void leavesWhitespaceAtTheEdgesOutOfASpan() {
+    void trimsWhitespaceAtTheEdgesOfASpan() {
         // This tokenizer reports the space before a word as part of the word's token.
         OnnxPiiAnalyzerConfig config = SyntheticModel.config()
                 .tokenizer(SyntheticModel.file("tokenizer-space-marker.json"))

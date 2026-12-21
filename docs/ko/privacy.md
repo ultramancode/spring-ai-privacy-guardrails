@@ -664,7 +664,7 @@ OnnxPiiAnalyzer onnxPiiAnalyzer() {
 | 입력 | 모델이 `input_ids`(토큰 번호 목록)를 입력으로 받아야 합니다. 모델에 `attention_mask`나 `token_type_ids` 입력도 있으면 분석기가 그 값도 만들어 함께 넘깁니다 |
 | 출력 | 토큰마다 라벨별 점수(logits)를 내야 합니다. 출력 이름이 `logits`이거나 출력이 하나뿐이어야 합니다 |
 | 라벨 | `config.json`의 `id2label` 맵. `O`, `B-NAME`, `I-NAME` 같은 BIO 라벨을 씁니다. `NAME`처럼 접두사가 없는 라벨도 됩니다. 이때는 같은 라벨이 이어지는 토큰을 한 값으로 묶습니다 |
-| 토크나이저 | Hugging Face `tokenizer.json` |
+| 토크나이저 | Hugging Face `tokenizer.json`. 분석기는 `tokenizer_config.json`을 읽지 않습니다 |
 
 ONNX 도구가 보여 주는 형태로는 입력이 `[batch, sequence]`, 출력이 `[batch, sequence, labels]`입니다.
 batch는 모델을 한 번 실행할 때 넣는 토큰 목록의 수입니다. 분석기는 긴 글을 최대 `windowSize`

@@ -178,7 +178,7 @@ def join_tokens(labels, offsets, label_indexes, scores):
 
 
 def trimmed(text, entities):
-    """Leaves whitespace at either end out of each entity and drops entities that become empty."""
+    """Removes whitespace at either end of each entity and drops entities that become empty."""
     result = []
     for entity in entities:
         start, end = entity["start"], entity["end"]
@@ -193,7 +193,7 @@ def trimmed(text, entities):
 
 def unique_spans(entities):
     """Mirrors WindowSpans: an entity that several windows report is kept once, with its highest score.
-    Entities that only overlap are all kept. The result is ordered by start and then end."""
+    Entities that overlap but differ in label or range are all kept. The result is ordered by start and then end."""
     kept = {}
     for entity in entities:
         key = (entity["label"], entity["start"], entity["end"])

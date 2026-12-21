@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class WindowSpansTest {
 
     @Test
-    void keepsASpanThatTwoWindowsReportOnceWithItsHighestScore() {
+    void keepsASpanThatSeveralWindowsReportOnceWithItsHighestScore() {
         WindowSpans spans = new WindowSpans(10);
         spans.add(new PiiSpan("PERSON", 8, 19, 0.6));
         spans.add(new PiiSpan("PERSON", 8, 19, 0.9));

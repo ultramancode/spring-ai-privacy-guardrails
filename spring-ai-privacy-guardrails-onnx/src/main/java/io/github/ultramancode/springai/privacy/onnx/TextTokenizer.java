@@ -26,7 +26,9 @@ final class TextTokenizer implements AutoCloseable {
             throw new IllegalArgumentException("ONNX model tokenizer.json was not found");
         }
         HuggingFaceTokenizer loadedTokenizer = null;
-        // Loading the JSON directly keeps its normalization rules without DJL's Java preprocessing.
+        // Only tokenizer.json is passed to DJL, not tokenizer_config.json. With the latter, DJL can change
+        // the text in Java before tokenizing, such as adding a leading space, and the token positions
+        // then count characters of the changed text instead of the original.
         try (InputStream input = Files.newInputStream(tokenizerPath)) {
             loadedTokenizer = HuggingFaceTokenizer.newInstance(input, Map.of(
                     "padding", "false",
@@ -70,6 +72,9 @@ final class TextTokenizer implements AutoCloseable {
             throw new IllegalStateException("tokenizer added an unexpected number of special tokens");
         }
 
+        // Before tokenizing, each unpaired surrogate was replaced by exactly one U+FFFD.
+        // So a position from the tokenizer points to the same character in the original text.
+        Utf16Offsets offsets = Utf16Offsets.of(text);
         int[] starts = new int[tokenCount];
         int[] ends = new int[tokenCount];
         for (int index = 0; index < tokenCount; index++) {
@@ -77,8 +82,8 @@ final class TextTokenizer implements AutoCloseable {
             if (specialTokenMask[contentStart + index] == 1 || span == null) {
                 throw new IllegalStateException("tokenizer placed a special token inside the text");
             }
-            starts[index] = span.getStart();
-            ends[index] = span.getEnd();
+            starts[index] = offsets.toUtf16(span.getStart());
+            ends[index] = offsets.toUtf16(span.getEnd());
         }
         return new TokenizedText(
                 // Prefix: special tokens before the text, such as [CLS]
@@ -127,7 +132,7 @@ final class TextTokenizer implements AutoCloseable {
      * Tokens of one text. For "alice smith" a BERT tokenizer gives {@code [CLS] alice smith [SEP]}.
      * The prefix holds [CLS], {@code ids} hold alice and smith, and the suffix holds [SEP].
      * Each type id array has one value for each id of the same part.
-     * {@code starts} and {@code ends} hold one position for each text token, in Unicode code points.
+     * {@code starts} and {@code ends} hold the {@link String} position of each text token, in UTF-16 code units.
      * Here they are [0, 6] and [5, 11]. Each end is the position after the token's last character.
      */
     record TokenizedText(

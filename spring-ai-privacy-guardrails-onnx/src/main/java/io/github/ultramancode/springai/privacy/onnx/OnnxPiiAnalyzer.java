@@ -173,13 +173,6 @@ public final class OnnxPiiAnalyzer implements PiiAnalyzer, AutoCloseable {
         if (tokenCount == 0) {
             return List.of();
         }
-        Utf16Offsets offsets = Utf16Offsets.of(text);
-        int[] starts = new int[tokenCount];
-        int[] ends = new int[tokenCount];
-        for (int token = 0; token < tokenCount; token++) {
-            starts[token] = offsets.toUtf16(tokens.starts()[token]);
-            ends[token] = offsets.toUtf16(tokens.ends()[token]);
-        }
 
         int labelCount = this.modelConfig.size();
         // Collecting stops with a failure as soon as one window adds a span past the limit.
@@ -192,7 +185,8 @@ public final class OnnxPiiAnalyzer implements PiiAnalyzer, AutoCloseable {
             for (int token = 0; token < window.tokenCount(); token++) {
                 readPrediction(logits, token * labelCount, labelCount, token, labelIndexes, scores);
             }
-            this.spanDecoder.decodeWindow(text, starts, ends, window.start(), labelIndexes, scores, spans);
+            this.spanDecoder.decodeWindow(
+                    text, tokens.starts(), tokens.ends(), window.start(), labelIndexes, scores, spans);
         }
         return spans.inTextOrder();
     }

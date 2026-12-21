@@ -14,10 +14,10 @@ import java.util.Map;
 /**
  * Spans collected from the windows of one text.
  *
- * <p>Windows share tokens, so two windows can report the same span. Such a span is kept once,
- * with its highest score. Spans that only overlap are all kept, with their own scores.
- * {@code PrivacyService} applies score floors to each of them and then resolves the overlap,
- * as it does for overlapping spans of any analyzer.</p>
+ * <p>Windows can share tokens, so several windows can report a span with the same entity type and
+ * range. Such a span is kept once, with its highest score. Spans that overlap but differ in entity
+ * type or range are all kept, with their own scores. {@code PrivacyService} applies score floors to
+ * each of them and then resolves the overlap, as it does for overlapping spans of any analyzer.</p>
  */
 final class WindowSpans {
 
@@ -37,7 +37,7 @@ final class WindowSpans {
     /**
      * Adds a span unless the same entity type and range is already present with a higher score.
      *
-     * @throws PrivacyGuardrailException if the span would be one more than {@code maxSpans}
+     * @throws PrivacyGuardrailException if adding the span would exceed {@code maxSpans}
      */
     void add(PiiSpan span) {
         SpanKey key = new SpanKey(span.entityType(), span.start(), span.end());

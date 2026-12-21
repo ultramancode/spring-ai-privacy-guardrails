@@ -55,16 +55,17 @@ Each reference names the model revision it was recorded with. After changing a r
 `models/`, regenerate the references. The tests fail while a reference and its manifest
 name different revisions.
 
-The analyzer leaves whitespace at either end out of an entity, and it returns an entity once
+The analyzer removes whitespace at either end of an entity, and it returns an entity once
 when the pipeline reports the same label and range twice. For a text that fits in one
 model input, the script also runs the pipeline on the same ONNX file through Optimum and
 stops unless the recorded entities equal the pipeline's entities after these adjustments.
 
 For a text that needs several model inputs, the analyzer decodes each input in the same way
-and returns the entities of all inputs. An entity that two inputs both report is returned once,
-with its higher score. Entities that only overlap are all returned, and `PrivacyService`
-resolves them. The pipeline's `stride` option instead keeps the longest of overlapping entities
-and drops the others, so the entities of such a text are not compared with the pipeline.
+and returns the entities of all inputs. An entity that several inputs report is returned once,
+with its highest score. Entities that overlap but differ in label or range are all returned,
+and `PrivacyService` resolves them. The pipeline's `stride` option instead keeps the longest of
+overlapping entities and drops the others, so the entities of such a text are not compared with
+the pipeline.
 
 To regenerate the references from the repository root, use a Python environment:
 

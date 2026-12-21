@@ -33,7 +33,7 @@ final class CallGate {
         this.nanoClock = nanoClock;
     }
 
-    /** Returns the clock value at which an analysis that starts now must stop. */
+    /** Returns the clock value after which an analysis that starts now cannot start another call. */
     long newDeadline() {
         long now = this.nanoClock.getAsLong();
         long deadline = now + this.timeoutNanos;

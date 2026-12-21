@@ -27,8 +27,9 @@ import java.util.Set;
  *                     A model label is written without its {@code B-} or {@code I-} prefix,
  *                     such as {@code NAME} for {@code B-NAME}. A label without an entry is
  *                     reported under its own name in uppercase. English letters and digits
- *                     are kept, and anything between them becomes one underscore. A label
- *                     without an English letter or digit is reported as {@code PII}
+ *                     are kept, and anything between them becomes one underscore. For example,
+ *                     {@code first-name} is reported as {@code FIRST_NAME}. A label without an
+ *                     English letter or digit is reported as {@code PII}
  * @param labelsToIgnore model labels whose detections are not reported
  * @param windowSize maximum number of tokens in one model input, including special tokens
  * @param overlapSize number of tokens shared by consecutive model inputs when a text needs
@@ -217,8 +218,8 @@ public record OnnxPiiAnalyzerConfig(
         }
 
         /**
-         * Leaves detections of the given model labels out of the result.
-         * Each call adds to the labels of earlier calls.
+         * Adds model labels whose detections are not reported.
+         * Labels from earlier calls are kept.
          *
          * @param labels model labels without their {@code B-} or {@code I-} prefix
          * @return this builder
@@ -243,7 +244,9 @@ public record OnnxPiiAnalyzerConfig(
          * Sets the number of tokens shared by consecutive model inputs.
          * Without this call the value is a quarter of the window size.
          *
-         * @param overlapSize token count between 0 and {@code windowSize - 1}
+         * @param overlapSize token count from 0 to {@code windowSize - 1}. Creating the analyzer also
+         *                    requires it to be smaller than {@code windowSize} minus the special tokens
+         *                    that the tokenizer adds, usually two
          * @return this builder
          */
         public Builder overlapSize(int overlapSize) {

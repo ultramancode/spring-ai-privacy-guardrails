@@ -2,13 +2,13 @@ package io.github.ultramancode.springai.privacy.onnx;
 
 /**
  * Converts positions counted in Unicode code points to {@link String} positions.
- * The tokenizer counts code points, while {@code PiiSpan} uses UTF-16 code units.
+ * The tokenizer counts code points, while a {@link String} counts UTF-16 code units.
  * The two differ after a character outside the Basic Multilingual Plane, such as an emoji.
  */
 final class Utf16Offsets {
 
     private final int codePointCount;
-    /** UTF-16 position of each code point position, or null when the two are equal. */
+    /** UTF-16 position of each code point position up to the end of the text, or null when the two are equal. */
     private final int[] utf16Positions;
 
     private Utf16Offsets(int codePointCount, int[] utf16Positions) {

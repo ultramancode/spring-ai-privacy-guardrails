@@ -116,10 +116,11 @@ final class ModelReference implements AutoCloseable {
         assertThat(tokens.tokenCount()).as("token count").isEqualTo(expectedOffsets.size());
         for (int token = 0; token < tokens.tokenCount(); token++) {
             JsonArray expectedOffset = expectedOffsets.get(token).getAsJsonArray();
+            // The reference counts positions in Unicode code points, as Python strings do.
             assertThat(tokens.starts()[token]).as("start of token %s", token)
-                    .isEqualTo(expectedOffset.get(0).getAsInt());
+                    .isEqualTo(text.offsetByCodePoints(0, expectedOffset.get(0).getAsInt()));
             assertThat(tokens.ends()[token]).as("end of token %s", token)
-                    .isEqualTo(expectedOffset.get(1).getAsInt());
+                    .isEqualTo(text.offsetByCodePoints(0, expectedOffset.get(1).getAsInt()));
         }
 
         JsonArray expectedWindows = referenceCase.getAsJsonArray("windows");
@@ -162,7 +163,6 @@ final class ModelReference implements AutoCloseable {
         for (int index = 0; index < spans.size(); index++) {
             JsonObject expected = expectedEntities.get(index).getAsJsonObject();
             PiiSpan span = spans.get(index);
-            // The reference counts positions in Unicode code points, as Python strings do.
             int expectedStart = text.offsetByCodePoints(0, expected.get("start").getAsInt());
             int expectedEnd = text.offsetByCodePoints(0, expected.get("end").getAsInt());
             assertThat(span.entityType()).as("entity type of span %s", index)

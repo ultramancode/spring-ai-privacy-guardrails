@@ -10,7 +10,7 @@ import io.github.ultramancode.springai.privacy.core.PiiSpan;
  * A {@code B-} label always starts a new span. A span's score is the mean of its token
  * scores. This matches the {@code simple} aggregation strategy of the Hugging Face token
  * classification pipeline. A span of {@code O} or of an ignored label is not reported.
- * A reported span leaves out whitespace at either end.</p>
+ * A reported span does not include whitespace at either end.</p>
  */
 final class SpanDecoder {
 

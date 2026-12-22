@@ -309,8 +309,9 @@ execution.
 Separate execution paths that use a custom `ToolCallingManager` or
 `ToolCallbackResolver` are outside the automatic protection scope.
 
-Logs written or exceptions raised inside a tool after original values have been
-disclosed are not re-protected and may contain those values.
+Logs and exceptions from a tool that received original values may contain those
+values, so handle them with care. The library protects the message of a
+`ToolExecutionException`, which Spring AI can use as the tool result.
 
 Detailed disclosure rules and the `returnDirect` flow are documented under
 [Per-Tool Original Disclosure](privacy.md#per-tool-original-disclosure).
@@ -380,11 +381,10 @@ The optional `PrivacyEnforcementObserver` reports `PROTECTED`, `DISCLOSED`, and
 boundaries. Events contain only `boundary` and `outcome`. Observer failures
 cannot affect privacy enforcement.
 
-Exceptions raised by model providers, application tools, and external
-libraries may propagate using their original exception types. Exceptions and
-logs created outside the library are outside this sanitization boundary, and
-whether they record sensitive values depends on the logging configuration of
-the component that produced them.
+Exceptions and logs from model providers, application tools, and external libraries
+may contain PII. Check the logging configuration of each component so that its logs do
+not record sensitive values. The library protects the message of a
+`ToolExecutionException`, which Spring AI can use as the tool result.
 
 Error codes and processing phases are documented under
 [Privacy Error Handling](privacy.md#privacy-error-handling).

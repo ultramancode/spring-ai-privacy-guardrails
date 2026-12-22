@@ -8,9 +8,13 @@ import io.github.ultramancode.springai.privacy.core.PrivacyPhase;
 import io.github.ultramancode.springai.privacy.core.PrivacyService;
 import io.github.ultramancode.springai.privacy.core.PrivacySession;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
+import org.springframework.ai.tool.execution.ToolExecutionException;
 import org.springframework.ai.tool.metadata.ToolMetadata;
 
 import java.util.Map;
@@ -116,6 +120,28 @@ class PrivacyToolCallbackContractTest {
                     toolContext(session.handle())
             ))
                     .isSameAs(delegateFailure);
+        }
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "Lookup service is unavailable")
+    void toolExecutionExceptionWithoutPiiIsRethrownUnchanged(String message) {
+        PrivacyService service = TestPrivacyServices.privacyService();
+        ToolExecutionException failure = new ToolExecutionException(
+                ToolDefinition.builder().name("lookup").description("lookup").inputSchema("{}").build(),
+                new IllegalStateException(message)
+        );
+        PrivacyToolCallbackWrapper wrapper = wrap(
+                delegate(input -> {
+                    throw failure;
+                }),
+                service
+        );
+
+        try (PrivacySession session = service.openSession()) {
+            assertThatThrownBy(() -> wrapper.call("{}", toolContext(session.handle())))
+                    .isSameAs(failure);
         }
     }
 

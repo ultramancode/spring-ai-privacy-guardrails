@@ -15,8 +15,8 @@ import org.springframework.ai.tool.metadata.ToolMetadata;
 import java.util.Objects;
 
 /**
- * Protects tool arguments and results. Restores original values in arguments only
- * for entity types allowed by the policy.
+ * Protects tool arguments, results, and {@link ToolExecutionException} messages.
+ * Restores original values in arguments only for entity types allowed by the policy.
  * Tool definitions and metadata are captured when the wrapper is created.
  * Accessor failures propagate unchanged. Null definitions or metadata become
  * typed guardrail failures.
@@ -102,7 +102,12 @@ final class PrivacyToolCallbackWrapper implements ToolCallback {
                         ? PrivacyEnforcementOutcome.DISCLOSED
                         : PrivacyEnforcementOutcome.PROTECTED
         );
-        String delegateResult = this.delegate.call(cleanInput, delegateContext);
+        String delegateResult;
+        try {
+            delegateResult = this.delegate.call(cleanInput, delegateContext);
+        } catch (ToolExecutionException ex) {
+            throw protectMessage(handle, ex);
+        }
         if (delegateResult == null) {
             throw new ToolExecutionException(
                     this.toolDefinition,
@@ -156,6 +161,18 @@ final class PrivacyToolCallbackWrapper implements ToolCallback {
                 PrivacyPhase.TOOL_OUTPUT,
                 false
         );
+    }
+
+    /** Spring AI can use the message as the tool result, so it needs the same protection. */
+    private ToolExecutionException protectMessage(PrivacyContextHandle handle, ToolExecutionException failure) {
+        String message = failure.getMessage();
+        if (message == null) {
+            return failure;
+        }
+        String protectedMessage = tokenizeResult(handle, message);
+        return protectedMessage.equals(message)
+                ? failure
+                : new ProtectedToolExecutionException(failure, protectedMessage);
     }
 
     private PrivacyContextHandle requireActiveHandle(ToolContext toolContext) {
@@ -224,5 +241,21 @@ final class PrivacyToolCallbackWrapper implements ToolCallback {
             String safeMessage
     ) {
         return new PrivacyGuardrailException(failureCode, PrivacyPhase.TOOL_INPUT, safeMessage);
+    }
+
+    /** Keeps the cause of the original exception, whose message may contain PII. */
+    private static final class ProtectedToolExecutionException extends ToolExecutionException {
+
+        private final String protectedMessage;
+
+        private ProtectedToolExecutionException(ToolExecutionException failure, String protectedMessage) {
+            super(failure.getToolDefinition(), failure.getCause());
+            this.protectedMessage = protectedMessage;
+        }
+
+        @Override
+        public String getMessage() {
+            return this.protectedMessage;
+        }
     }
 }

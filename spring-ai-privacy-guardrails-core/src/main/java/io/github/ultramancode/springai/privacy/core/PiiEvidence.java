@@ -4,10 +4,7 @@ import java.util.Objects;
 
 /**
  * Provider-attributed evidence for one detected PII range. Offsets use the
- * source string's UTF-16 indices and the end offset is exclusive. During
- * analyzer ingestion, the entity label is the exact provider-reported value.
- * The core evidence resolver applies provider-specific aliases and trust before
- * the evidence enters a resolved span exposed by {@link PrivacyService}.
+ * source string's UTF-16 indices and the end offset is exclusive.
  *
  * @param entityType exact uppercase entity label. Evidence returned by
  * {@link PrivacyService} contains the resolved canonical type

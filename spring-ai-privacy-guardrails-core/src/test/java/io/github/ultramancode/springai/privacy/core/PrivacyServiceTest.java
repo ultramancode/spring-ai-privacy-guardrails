@@ -562,17 +562,11 @@ class PrivacyServiceTest {
 
     @Test
     void typeAndConfigurationKeysHaveStrictContracts() {
-        assertThatThrownBy(() -> new PiiSpan(
-                "X".repeat(EntityTypeRegistry.MAX_ENTITY_TYPE_LENGTH + 1),
-                0,
-                1,
-                1.0
+        assertThatThrownBy(() -> EntityTypeRegistry.requireValidEntityType(
+                "X".repeat(EntityTypeRegistry.MAX_ENTITY_TYPE_LENGTH + 1)
         ))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("entityType is too long");
-        assertThatThrownBy(() -> new PiiSpan("customer-id", 0, 1, 1.0))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("uppercase ASCII");
         assertThatThrownBy(() -> new EntityTypeRegistry(Map.of("customer-id", "CUSTOMER_ID")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("uppercase ASCII");
@@ -666,18 +660,22 @@ class PrivacyServiceTest {
     }
 
     @Test
-    void malformedAnalyzerTypeFailsSafelyWithoutExposingSourceText() {
+    void convertsAnalyzerLabelsBeforeApplyingAliasesAndTrustedTypes() {
         PiiAnalyzer analyzer = (text, options, processingLimits) -> List.of(
-                new PiiSpan("Alice Smith", 0, 5, 0.95)
+                new PiiSpan("person", 0, 5, 0.95),
+                new PiiSpan("customer-id", 6, 10, 0.95),
+                new PiiSpan("Unknown Label", 11, 16, 0.95)
         );
-        PrivacyService service = new PrivacyService(List.of(analyzer), PiiAnalysisOptions.defaults());
+        PrivacyService service = new PrivacyService(
+                List.of(analyzer),
+                PiiAnalysisOptions.defaults(),
+                new EntityTypeRegistry(Map.of("CUSTOMER_ID", "NATIONAL_ID")),
+                PiiResolutionPolicy.defaults()
+        );
 
-        assertThatThrownBy(() -> service.analyze("Alice"))
-                .isInstanceOfSatisfying(PrivacyGuardrailException.class, failure ->
-                        assertThat(failure.code()).isEqualTo(PrivacyFailureCode.ANALYZER_EXECUTION_FAILED)
-                )
-                .hasMessageNotContaining("Alice")
-                .hasMessageNotContaining("Smith");
+        assertThat(service.analyze("Alice C-17 other"))
+                .extracting(ResolvedPiiSpan::entityType)
+                .containsExactly("PERSON", "NATIONAL_ID", "PII");
     }
 
     @Test

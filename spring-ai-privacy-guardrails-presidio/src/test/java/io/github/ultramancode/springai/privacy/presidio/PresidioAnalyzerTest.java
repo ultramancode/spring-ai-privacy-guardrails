@@ -194,18 +194,18 @@ class PresidioAnalyzerTest {
     }
 
     @Test
-    void analyzeRejectsNonCanonicalProviderEntityLabels() throws IOException {
+    void analyzeConvertsEntityLabelsSentInAnotherFormat() throws IOException {
         startServer(200, """
-                [{"entity_type":"person","start":0,"end":5,"score":0.98}]
+                [{"entity_type":"PERSON","start":0,"end":5,"score":0.98},
+                 {"entity_type":"custom_id","start":6,"end":10,"score":0.9}]
                 """);
         PresidioAnalyzer analyzer = new PresidioAnalyzer(config());
 
-        assertThatThrownBy(() -> analyzer.analyze(
-                "Alice", PiiAnalysisOptions.defaults(), PrivacyProcessingLimits.defaults()
-        ))
-                .isInstanceOfSatisfying(PresidioCallException.class, failure ->
-                        assertThat(failure.code()).isEqualTo(PrivacyFailureCode.ANALYZER_RESPONSE_INVALID)
-                );
+        List<PiiSpan> spans = analyzer.analyze(
+                "Alice C-17", PiiAnalysisOptions.defaults(), PrivacyProcessingLimits.defaults()
+        );
+
+        assertThat(spans).extracting(PiiSpan::entityType).containsExactly("PERSON", "CUSTOM_ID");
     }
 
     @Test

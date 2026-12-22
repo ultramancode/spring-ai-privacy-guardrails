@@ -188,10 +188,16 @@ uppercase. Unsupported punctuation or whitespace and invalid or repeated
 separators are rejected. Provider IDs must be unique within each `PrivacyService`.
 
 Entity labels are 1-to-128-character ASCII identifiers composed of segments of
-uppercase letters and digits separated by single underscores (`_`). Lowercase,
-whitespace, hyphens (`-`), unsupported punctuation, and empty segments are
-rejected instead of repaired. Invalid configuration values or invalid labels
-returned by an analyzer are treated as errors.
+uppercase letters and digits separated by single underscores (`_`). Entity types
+and aliases written in configuration must use this format. Any other format is
+treated as an error.
+
+Labels returned by an analyzer are converted to this format. English letters
+become uppercase, digits are kept, and anything between them becomes one
+underscore, so `first-name` becomes `FIRST_NAME`. A label becomes `PII` if it
+has no English letter or digit, or if the converted name is longer than 128
+characters. Even if an analyzer returns `first-name`, write it in
+`entity-aliases` as `FIRST_NAME: PERSON`.
 
 The canonical entity types recognized by default are `PII`, `PERSON`,
 `ORGANIZATION`, `LOCATION`, `EMAIL_ADDRESS`, `PHONE_NUMBER`, `NATIONAL_ID`,
@@ -211,9 +217,9 @@ spring:
           KR_RRN: NATIONAL_ID
 ```
 
-A well-formed label that is not in the default canonical entity-type set is
-treated as `PII`. If the detection allowlist excludes `PII`, that result is
-filtered. Map it to an allowed canonical type when needed.
+A label that is not in the default canonical entity-type set is treated as
+`PII`. If the detection allowlist excludes `PII`, that result is filtered. Map
+it to an allowed canonical type when needed.
 `PiiAnalyzer.trustedEntityTypes()` lets a local analyzer declare entity types
 that it trusts in its own detection results.
 

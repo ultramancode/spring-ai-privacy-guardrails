@@ -4,7 +4,6 @@ import ai.djl.util.JsonUtils;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import io.github.ultramancode.springai.privacy.core.EntityTypeRegistry;
-import io.github.ultramancode.springai.privacy.core.PiiEntityTypes;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -13,7 +12,6 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -130,22 +128,7 @@ final class ModelConfig {
             return null;
         }
         String mappedEntityType = labelMapping.get(tag);
-        return mappedEntityType != null ? mappedEntityType : ownEntityType(tag);
-    }
-
-    /**
-     * Returns the entity type that a label without a mapping is reported as.
-     * Entity types hold only uppercase English letters, digits and single underscores, so
-     * {@code first-name} becomes {@code FIRST_NAME}. A label without an English letter or
-     * digit is reported as the generic type.
-     */
-    private static String ownEntityType(String tag) {
-        String name = tag.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_").replaceAll("^_|_$", "");
-        try {
-            return EntityTypeRegistry.requireValidEntityType(name);
-        } catch (IllegalArgumentException invalidName) {
-            return PiiEntityTypes.PII;
-        }
+        return mappedEntityType != null ? mappedEntityType : EntityTypeRegistry.toEntityType(tag);
     }
 
     private static void requireModelLabels(String setting, Collection<String> labels, Set<String> modelTags) {

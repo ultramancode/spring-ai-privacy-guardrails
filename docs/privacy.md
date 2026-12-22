@@ -894,8 +894,14 @@ Before a tool call, the library inspects the input and restores original values
 only for entity types permitted for that tool. It inspects the tool result again
 and protects PII before the result is passed to the model.
 
+If a tool fails with a `ToolExecutionException`, PII in the exception message is also
+replaced with opaque tokens. Spring AI creates this exception when a `@Tool` method
+throws or an MCP server reports a tool error. `getCause()` still returns the original
+exception, which may contain PII, so use `getMessage()` in a custom
+`ToolExecutionExceptionProcessor`.
+
 A tool that is authorized to receive originals may see real PII, so make sure
-the tool implementation does not expose PII in exception messages or logs.
+the tool implementation does not expose PII in exceptions or logs.
 
 When the optional Spring Security integration is enabled, tool authorization
 runs before this disclosure policy. Authorization decides whether the current

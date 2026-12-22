@@ -8,7 +8,7 @@ description: >-
 [English](../privacy.md) | **한국어**
 
 <!-- i18n-source: docs/privacy.md -->
-<!-- i18n-source-sha256: f908f1a520b877eb778e9835aad02e5f1d532e59d33e6a5e4322743ff5eec5df -->
+<!-- i18n-source-sha256: d623094885c4bbcb38cc5d2f45944970326e2ab7041225c9f720a1e7c3797af9 -->
 
 개인정보 보호는 탐지된 개인정보를 요청별 불투명 토큰으로 바꾸어 모델에 전달합니다.
 도구에는 정책이 허용한 원문만 공개하고, 도구 결과도 모델이나 애플리케이션에
@@ -862,8 +862,13 @@ ChatClient chatClient = guardrailsChatClientFactory.builder(chatModel, policy)
 복원합니다. 도구 실행 결과도 다시 검사하여 모델에 전달되기 전에 개인정보를
 보호합니다.
 
-원문 공개가 허용된 도구는 실제 개인정보를 전달받을 수 있으므로 도구 구현의 예외
-메시지나 로그에 개인정보가 남지 않도록 주의하세요.
+도구가 `ToolExecutionException`으로 실패하면 예외 메시지의 개인정보도 불투명 토큰으로
+바꿉니다. Spring AI는 `@Tool` 메서드가 예외를 던지거나 MCP 서버가 도구 오류를 알리면
+이 예외를 만듭니다. `getCause()`는 개인정보가 있을 수 있는 원래 예외를 그대로
+반환하므로, 직접 만든 `ToolExecutionExceptionProcessor`에서는 `getMessage()`를 사용하세요.
+
+원문 공개가 허용된 도구는 실제 개인정보를 전달받을 수 있으므로 도구 구현의 예외나
+로그에 개인정보가 남지 않도록 주의하세요.
 
 Spring Security 연동을 활성화하면 원문 공개 정책을 적용하기 전에 도구 사용 권한을
 확인합니다. 권한 정책은 현재 사용자의 권한에 따라 모델에 공개할 도구와 실행 가능한

@@ -122,13 +122,13 @@ class OpenNlpPiiAnalyzerTest {
     }
 
     @Test
-    void trustedEntityTypesAreDeclaredFromConfiguredModels() {
+    void supportedEntityTypesAreDeclaredFromConfiguredModels() {
         OpenNlpPiiAnalyzer analyzer = new OpenNlpPiiAnalyzer(
                 "en",
                 List.of(new OpenNlpEntityModel("CUSTOMER_ID", personModel))
         );
 
-        assertThat(analyzer.trustedEntityTypes()).containsExactly("CUSTOMER_ID");
+        assertThat(analyzer.supportedEntityTypes()).containsExactly("CUSTOMER_ID");
     }
 
     @Test

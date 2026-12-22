@@ -103,7 +103,6 @@ class OnnxPiiAnalyzerPrivacyServiceTest {
 
     @Test
     void privacyServiceKeepsAnEntityTypeThatIsNotABuiltInType() {
-        // Core reports an unknown entity type as PII unless the analyzer's trustedEntityTypes() lists it.
         OnnxPiiAnalyzerConfig config = SyntheticModel.config().labelMapping("CODE", "EMPLOYEE_ID").build();
         try (OnnxPiiAnalyzer analyzer = new OnnxPiiAnalyzer(config)) {
             PrivacyService service = new PrivacyService(List.of(analyzer), PiiAnalysisOptions.defaults());

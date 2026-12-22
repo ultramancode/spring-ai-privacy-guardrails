@@ -38,7 +38,7 @@ public final class PrivacyService {
      *
      * @param analyzers analyzer instances shared across requests
      * @param options analysis language, included entity types, and score options
-     * @param entityTypeRegistry canonical entity aliases and configured entity types
+     * @param entityTypeRegistry entity aliases to apply to detected entity types
      * @param resolutionPolicy provider, failure, overlap, and conflict policy
      */
     public PrivacyService(
@@ -72,7 +72,7 @@ public final class PrivacyService {
      *
      * @param analyzers analyzer instances shared across requests
      * @param options analysis language, included entity types, and score options
-     * @param entityTypeRegistry canonical entity aliases and configured entity types
+     * @param entityTypeRegistry entity aliases to apply to detected entity types
      * @param resolutionPolicy provider, failure, overlap, and conflict policy
      * @param failureObserver observer for sanitized analyzer failure events
      * @param processingLimits limits for input, output, value trees, and analysis

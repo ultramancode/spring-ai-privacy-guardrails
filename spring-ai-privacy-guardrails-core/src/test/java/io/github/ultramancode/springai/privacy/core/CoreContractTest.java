@@ -221,15 +221,4 @@ class CoreContractTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("providerId must use ASCII");
     }
-
-    @Test
-    void entityAllowlistDoesNotImplicitlyTrustAnalyzerOutputTypes() {
-        PiiAnalyzer analyzer = (text, options, processingLimits) -> List.of(new PiiSpan("CUSTOMER_ID", 0, 1, 1.0));
-
-        assertThatThrownBy(() -> new PrivacyService(
-                List.of(analyzer),
-                PiiAnalysisOptions.builder().includedEntityTypes(List.of("CUSTOMER_ID")).build()
-        )).isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("untrusted type CUSTOMER_ID");
-    }
 }

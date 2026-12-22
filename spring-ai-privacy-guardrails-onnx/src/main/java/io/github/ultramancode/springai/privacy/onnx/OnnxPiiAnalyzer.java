@@ -43,7 +43,7 @@ public final class OnnxPiiAnalyzer implements PiiAnalyzer, AutoCloseable {
     private final TextTokenizer tokenizer;
     private final TokenClassifier classifier;
     private final CallGate callGate;
-    private final Set<String> trustedEntityTypes;
+    private final Set<String> supportedEntityTypes;
     /** Number of text tokens in a full window, which excludes the tokenizer's special tokens. */
     private final int windowTokenCount;
     private final int overlapSize;
@@ -67,7 +67,7 @@ public final class OnnxPiiAnalyzer implements PiiAnalyzer, AutoCloseable {
         this.modelConfig = ModelConfig.load(
                 config.modelConfig(), config.labelMapping(), config.labelsToIgnore());
         this.spanDecoder = new SpanDecoder(this.modelConfig);
-        this.trustedEntityTypes = this.modelConfig.reportedEntityTypes();
+        this.supportedEntityTypes = this.modelConfig.reportedEntityTypes();
         if (this.modelConfig.maxPositions().isPresent()
                 && config.windowSize() > this.modelConfig.maxPositions().getAsInt()) {
             throw new IllegalArgumentException("windowSize " + config.windowSize()
@@ -95,8 +95,8 @@ public final class OnnxPiiAnalyzer implements PiiAnalyzer, AutoCloseable {
     }
 
     @Override
-    public Set<String> trustedEntityTypes() {
-        return this.trustedEntityTypes;
+    public Set<String> supportedEntityTypes() {
+        return this.supportedEntityTypes;
     }
 
     @Override

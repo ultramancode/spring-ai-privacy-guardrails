@@ -1,10 +1,8 @@
 package io.github.ultramancode.springai.privacy.core;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -12,6 +10,8 @@ import java.util.stream.Collectors;
 
 /** Coordinates configured analyzers, failure policy, and evidence resolution. */
 final class PiiAnalysisCoordinator {
+
+    private static final System.Logger logger = System.getLogger(PiiAnalysisCoordinator.class.getName());
 
     private static final PiiAnalysisResult EMPTY_ANALYSIS_RESULT =
             new PiiAnalysisResult(List.of(), Set.of(), List.of());
@@ -38,47 +38,23 @@ final class PiiAnalysisCoordinator {
                 resolutionPolicy,
                 "resolutionPolicy must not be null"
         );
-        EntityTypeRegistry configuredEntityTypeRegistry = Objects.requireNonNull(
-                entityTypeRegistry,
-                "entityTypeRegistry must not be null"
-        );
-        EntityTypeRegistry globalEntityTypeRegistry = configuredEntityTypeRegistry
-                .withAdditionalTrustedTypes(Set.of(this.resolutionPolicy.typeConflictFallback()));
-        Set<String> filterTrustedTypes = new LinkedHashSet<>();
-        Map<String, EntityTypeRegistry> providerEntityTypeRegistries = new LinkedHashMap<>();
-        for (ConfiguredAnalyzer configuredAnalyzer : this.analyzers) {
-            Set<String> analyzerTypes = Objects.requireNonNull(
-                    configuredAnalyzer.analyzer().trustedEntityTypes(),
-                    "trustedEntityTypes must not be null"
-            );
-            filterTrustedTypes.addAll(analyzerTypes);
-            providerEntityTypeRegistries.put(
-                    configuredAnalyzer.provider(),
-                    globalEntityTypeRegistry.withAdditionalTrustedTypes(analyzerTypes)
-            );
-        }
-        EntityTypeRegistry filterEntityTypeRegistry = globalEntityTypeRegistry
-                .withAdditionalTrustedTypes(filterTrustedTypes);
+        Objects.requireNonNull(entityTypeRegistry, "entityTypeRegistry must not be null");
         List<String> canonicalIncludedEntityTypes = new ArrayList<>();
         Set<String> uniqueCanonicalEntityTypes = new LinkedHashSet<>();
         for (String entityType : configuredOptions.includedEntityTypes()) {
-            String canonicalEntityType = filterEntityTypeRegistry.requireTrustedType(entityType);
+            String canonicalEntityType = entityTypeRegistry.resolveAnalyzerType(entityType);
             if (!uniqueCanonicalEntityTypes.add(canonicalEntityType)) {
                 throw new IllegalArgumentException("includedEntityTypes contain canonical duplicates");
             }
             canonicalIncludedEntityTypes.add(canonicalEntityType);
         }
+        checkIncludedEntityTypes(canonicalIncludedEntityTypes, entityTypeRegistry);
         this.options = new PiiAnalysisOptions(
                 configuredOptions.language(),
                 canonicalIncludedEntityTypes,
                 configuredOptions.minimumScore()
         );
-        this.evidenceResolver = new PiiEvidenceResolver(
-                globalEntityTypeRegistry,
-                providerEntityTypeRegistries,
-                filterEntityTypeRegistry,
-                this.resolutionPolicy
-        );
+        this.evidenceResolver = new PiiEvidenceResolver(entityTypeRegistry, this.resolutionPolicy);
         this.failureObserver = Objects.requireNonNull(failureObserver, "failureObserver must not be null");
         validateProviderConfiguration();
     }
@@ -277,6 +253,55 @@ final class PiiAnalysisCoordinator {
             validatedAnalyzers.add(new ConfiguredAnalyzer(nonNullAnalyzer, provider));
         }
         return List.copyOf(validatedAnalyzers);
+    }
+
+    /**
+     * Looks for misspelled names in the detection allowlist, because a name that no analyzer
+     * reports leaves that data unprotected. If every analyzer returns its types from
+     * {@link PiiAnalyzer#supportedEntityTypes()}, this method throws an exception for an unknown
+     * name. If any analyzer returns none, as the Presidio analyzer does, it only logs a warning
+     * because that analyzer may still report the name.
+     */
+    private void checkIncludedEntityTypes(List<String> includedEntityTypes, EntityTypeRegistry entityTypeRegistry) {
+        // Without analyzers, the application supplies the spans and may use any name.
+        if (this.analyzers.isEmpty()) {
+            return;
+        }
+        Set<String> supportedEntityTypes = new LinkedHashSet<>();
+        List<String> providersWithoutDeclaredTypes = new ArrayList<>();
+        for (ConfiguredAnalyzer configuredAnalyzer : this.analyzers) {
+            Set<String> analyzerTypes = Objects.requireNonNull(
+                    configuredAnalyzer.analyzer().supportedEntityTypes(),
+                    "supportedEntityTypes must not be null"
+            );
+            if (analyzerTypes.isEmpty()) {
+                providersWithoutDeclaredTypes.add(configuredAnalyzer.provider());
+            }
+            analyzerTypes.forEach(type -> supportedEntityTypes.add(EntityTypeRegistry.toEntityType(type)));
+        }
+        List<String> unknownEntityTypes = includedEntityTypes.stream()
+                .filter(type -> !entityTypeRegistry.isDefaultTypeOrAliasTarget(type))
+                .filter(type -> !supportedEntityTypes.contains(type))
+                .filter(type -> !type.equals(this.resolutionPolicy.typeConflictFallback()))
+                .toList();
+        if (unknownEntityTypes.isEmpty()) {
+            return;
+        }
+        if (providersWithoutDeclaredTypes.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "includedEntityTypes contains " + unknownEntityTypes + ", which no configured analyzer reports"
+            );
+        }
+        // Country-specific types are spelled correctly, so they need no warning.
+        List<String> possibleTypos = unknownEntityTypes.stream()
+                .filter(type -> !EntityTypeRegistry.isCountryType(type))
+                .toList();
+        if (!possibleTypos.isEmpty()) {
+            logger.log(System.Logger.Level.WARNING, "Check the spelling of " + possibleTypos
+                    + " in includedEntityTypes. A misspelled name leaves that data unprotected."
+                    + " The names cannot be verified because these analyzers do not declare their entity types: "
+                    + providersWithoutDeclaredTypes);
+        }
     }
 
     private void validateProviderConfiguration() {

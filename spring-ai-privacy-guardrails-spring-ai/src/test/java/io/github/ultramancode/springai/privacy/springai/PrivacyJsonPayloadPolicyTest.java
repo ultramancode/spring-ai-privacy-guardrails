@@ -444,7 +444,7 @@ class PrivacyJsonPayloadPolicyTest {
         PrivacyService service = new PrivacyService(
                 List.of(analyzer),
                 PiiAnalysisOptions.defaults(),
-                new EntityTypeRegistry(Map.of(), Set.of("SECRET")),
+                EntityTypeRegistry.defaults(),
                 PiiResolutionPolicy.defaults(),
                 PiiAnalyzerFailureObserver.noop(),
                 limits
@@ -487,7 +487,7 @@ class PrivacyJsonPayloadPolicyTest {
             }
 
             @Override
-            public Set<String> trustedEntityTypes() {
+            public Set<String> supportedEntityTypes() {
                 return Set.of("NUMERIC_ID");
             }
         };
@@ -869,7 +869,7 @@ class PrivacyJsonPayloadPolicyTest {
             }
 
             @Override
-            public Set<String> trustedEntityTypes() {
+            public Set<String> supportedEntityTypes() {
                 return Set.of("MARKER");
             }
         };

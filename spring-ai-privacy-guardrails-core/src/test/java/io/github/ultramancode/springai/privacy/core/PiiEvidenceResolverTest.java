@@ -4,10 +4,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 class PiiEvidenceResolverTest {
@@ -204,51 +202,14 @@ class PiiEvidenceResolverTest {
         });
     }
 
-    @Test
-    void resolveRejectsEvidenceWithoutAProviderEntityTypeRegistry() {
-        EntityTypeRegistry registry = EntityTypeRegistry.defaults();
-        PiiEvidenceResolver resolver = new PiiEvidenceResolver(
-                registry,
-                Map.of(),
-                registry,
-                PiiResolutionPolicy.defaults()
-        );
-
-        assertThatThrownBy(() -> resolver.resolve(
-                "Alice",
-                List.of(evidence("PERSON", 0, 5, "PRESIDIO", 0.90)),
-                PiiAnalysisOptions.defaults()
-        )).isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("evidence provider has no entity-type registry");
-    }
-
     private PiiEvidenceResolver resolver(PiiResolutionPolicy policy) {
-        return resolver(EntityTypeRegistry.defaults(), policy);
+        return new PiiEvidenceResolver(EntityTypeRegistry.defaults(), policy);
     }
 
     private PiiEvidenceResolver resolverWithAliases(PiiResolutionPolicy policy) {
-        return resolver(
+        return new PiiEvidenceResolver(
                 new EntityTypeRegistry(Map.of("PER", "PERSON", "EMAIL", "EMAIL_ADDRESS")),
                 policy
-        );
-    }
-
-    private PiiEvidenceResolver resolver(
-        EntityTypeRegistry configuredRegistry,
-        PiiResolutionPolicy policy
-    ) {
-        EntityTypeRegistry registry = configuredRegistry.withAdditionalTrustedTypes(
-            Set.of(policy.typeConflictFallback())
-        );
-        return new PiiEvidenceResolver(
-            registry,
-            Map.of(
-                "OPENNLP", registry,
-                "PRESIDIO", registry,
-                "RULES", registry
-            ),
-            registry,
-            policy
         );
     }
 

@@ -1,0 +1,19 @@
+{
+  "properties": [
+    {
+      "name": "spring.ai.privacy.onnx.window-size",
+      "type": "java.lang.Integer",
+      "defaultValue": 512
+    },
+    {
+      "name": "spring.ai.privacy.onnx.intra-op-threads",
+      "type": "java.lang.Integer",
+      "defaultValue": 2
+    },
+    {
+      "name": "spring.ai.privacy.onnx.timeout",
+      "type": "java.time.Duration",
+      "defaultValue": "30s"
+    }
+  ]
+}

@@ -76,10 +76,20 @@ configured under `spring.ai.privacy`.
 | `opennlp.enabled` | `false` | Enables user-supplied local OpenNLP models. |
 | `opennlp.tokenizer-model` | unset | Optional tokenizer-model resource. If omitted, `SimpleTokenizer` is used. |
 | `opennlp.entity-models` | empty | Canonical entity types mapped to required name-finder model resources. |
+| `onnx.enabled` | `false` | Enables the ONNX analyzer. |
+| `onnx.model` | unset | Required path to the ONNX model file. |
+| `onnx.tokenizer` | unset | Required path to the model's `tokenizer.json`. |
+| `onnx.model-config` | unset | Required path to the model's `config.json`. |
+| `onnx.label-mapping` | empty | Entity types for model labels that are reported under another name. |
+| `onnx.labels-to-ignore` | empty | Model labels whose detections are not reported. |
+| `onnx.window-size` | `512` | Maximum number of tokens that the model reads at once. See [Analyzer Settings](#analyzer-settings). |
+| `onnx.overlap-size` | a quarter of `onnx.window-size` | Number of tokens shared by neighboring parts of a long text. |
+| `onnx.intra-op-threads` | `2` | Number of CPU threads that one model run uses. |
+| `onnx.timeout` | `30s` | Time allowed for one analysis. |
 
 Rule selection lists (`rules.presets`, `rules.include`, and `rules.exclude`), Presidio
-`headers`, and OpenNLP `entity-models` are empty by default. Spring Boot configuration
-metadata provides IDE completion.
+`headers`, OpenNLP `entity-models`, and ONNX `label-mapping` and `labels-to-ignore` are
+empty by default. Spring Boot configuration metadata provides IDE completion.
 
 `analysis.language` accepts a 1-to-64-character ASCII identifier made of
 alphanumeric segments separated by single hyphens or underscores. Letter case
@@ -587,12 +597,12 @@ without a separate server. Such a model reads a text and marks the parts that ar
 phone numbers and similar values. Hugging Face lists these models under the task
 Token Classification. The model file is in the ONNX format and runs on the CPU through
 ONNX Runtime. The selected model determines what is detected and how well.
-The module is available from version 0.7.0.
+Add its starter alongside the client starter. The starter is available from version 0.7.0.
 
 Gradle:
 
 ```gradle
-implementation "io.github.ultramancode:spring-ai-privacy-guardrails-onnx:0.7.0"
+implementation "io.github.ultramancode:spring-ai-privacy-guardrails-onnx-spring-boot-starter:0.7.0"
 ```
 
 Maven:
@@ -600,7 +610,7 @@ Maven:
 ```xml
 <dependency>
     <groupId>io.github.ultramancode</groupId>
-    <artifactId>spring-ai-privacy-guardrails-onnx</artifactId>
+    <artifactId>spring-ai-privacy-guardrails-onnx-spring-boot-starter</artifactId>
     <version>0.7.0</version>
 </dependency>
 ```
@@ -617,25 +627,29 @@ Download them from the model's repository on Hugging Face. The table under
 [Verified Models](#verified-models) lists the models that the library is tested with.
 Some repositories keep part of the model in extra files next to the ONNX file, such as
 `model.onnx_data`. Keep those files in the same directory.
-The example loads the files from `models/pii`, relative to the application's working directory.
 
-Register the analyzer as a Spring bean alongside the client starter:
+Enable the analyzer and configure the files and labels:
 
-```java
-@Bean(destroyMethod = "close")
-OnnxPiiAnalyzer onnxPiiAnalyzer() {
-    Path directory = Path.of("models/pii");
-    return new OnnxPiiAnalyzer(OnnxPiiAnalyzerConfig.builder()
-        .model(directory.resolve("model.onnx"))
-        .tokenizer(directory.resolve("tokenizer.json"))
-        .modelConfig(directory.resolve("config.json"))
-        .labelMapping("NAME", "PERSON")
-        .labelMapping("PHONE", "PHONE_NUMBER")
-        .labelMapping("RRN", "KR_RRN")
-        .labelsToIgnore("QUANTITY", "TIME")
-        .build());
-}
+```yaml
+spring:
+  ai:
+    privacy:
+      onnx:
+        enabled: true
+        model: models/pii/model.onnx
+        tokenizer: models/pii/tokenizer.json
+        model-config: models/pii/config.json
+        label-mapping:
+          NAME: PERSON
+          PHONE: PHONE_NUMBER
+          RRN: KR_RRN
+        labels-to-ignore:
+          - QUANTITY
+          - TIME
 ```
+
+A relative path starts from the application's working directory. A model packaged inside
+the application JAR cannot be loaded, so deploy the files next to the application.
 
 The labels come from the model's `config.json`. Open the file and find `id2label`,
 which looks like this:
@@ -658,21 +672,21 @@ labels `NAME`, `PHONE`, `RRN`, `CARD_NUMBER`, `QUANTITY` and `TIME`.
 
 The analyzer reports every label that the model predicts:
 
-- `labelMapping(label, entityType)` reports a label under another entity type. You can use
+- `label-mapping` reports a label under another entity type. You can use
   any valid entity label as an entity type, such as `EMPLOYEE_ID`.
 - A label that is not mapped is reported under its own name in uppercase. English letters
   and digits are kept, and anything between them becomes one underscore. A label
   `first-name` is reported as `FIRST_NAME`. A label that already has this form, such as
   `CARD_NUMBER` in the example, is reported unchanged. A label without an English letter
   or digit is reported as `PII`. Map such a label to give it a name.
-- `labelsToIgnore(labels)` leaves labels out of the result.
+- `labels-to-ignore` leaves labels out of the result.
+
+If a label contains characters such as spaces or non-English letters, write it in brackets
+and quotes in `label-mapping`, as in `"[full name]": PERSON`. Otherwise Spring Boot removes
+those characters and the mapping does not work.
 
 Check the labels in the model's `config.json`. Ignore those that are not personal data
 in your application, such as quantities and times in the example.
-
-The analyzer holds memory outside the Java heap, which the garbage collector does not
-free. Close the analyzer when it is no longer used. Register it as a Spring bean with
-`destroyMethod = "close"`, or use try-with-resources when managing its lifetime directly.
 
 ### Model Requirements
 
@@ -689,7 +703,7 @@ check a model by hand. A model that does not fit fails at startup with an
 
 In the shapes that ONNX tools show, the inputs are `[batch, sequence]` and the output is
 `[batch, sequence, labels]`. `batch` is the number of token lists in one model run. The analyzer
-splits a long text into parts of up to `windowSize` tokens and runs the model on one part at a
+splits a long text into parts of up to `window-size` tokens and runs the model on one part at a
 time, so `batch` is always 1. `sequence` is the number of tokens in the list and must not be
 fixed in the model. Inputs hold INT64 or INT32 values, and the output holds FLOAT values.
 
@@ -705,19 +719,18 @@ or export one with the tools its author recommends.
 
 ### Analyzer Settings
 
-Set these values through `OnnxPiiAnalyzerConfig.builder()`.
+Set these values under `spring.ai.privacy.onnx`.
 
-| Setting | Default | Description |
+| Property | Default | Description |
 | --- | --- | --- |
-| `providerId` | `ONNX` | Provider ID of the analyzer. Analyzers that run together need different provider IDs. |
-| `windowSize` | `512` | Maximum number of tokens that the model reads at once. The count includes the marker tokens that the tokenizer puts at the start and end of every input, usually two. Keep it within the input length that the model's documentation states. A value above `max_position_embeddings` in `config.json` fails at startup. |
-| `overlapSize` | A quarter of `windowSize` | A text that is longer than `windowSize` is read in several parts. This is the number of tokens that one part shares with the next. It must be smaller than `windowSize` minus the marker tokens. |
-| `intraOpThreads` | `2` | Number of CPU threads that one model run uses. |
-| `timeout` | 30 seconds | Time allowed to analyze one text. Analysis time grows with the length of the text. The values of a structured JSON document that are analyzed in one batch share this time. A batch holds up to `processing.max-analysis-segments` values. |
+| `window-size` | `512` | Maximum number of tokens that the model reads at once. The count includes the marker tokens that the tokenizer puts at the start and end of every input, usually two. Keep it within the input length that the model's documentation states. A value above `max_position_embeddings` in `config.json` fails at startup. |
+| `overlap-size` | A quarter of `window-size` | A text that is longer than `window-size` is read in several parts. This is the number of tokens that one part shares with the next. It must be smaller than `window-size` minus the marker tokens. |
+| `intra-op-threads` | `2` | Number of CPU threads that one model run uses. |
+| `timeout` | `30s` | Time allowed to analyze one text. Analysis time grows with the length of the text. The values of a structured JSON document that are analyzed in one batch share this time. A batch holds up to `processing.max-analysis-segments` values. |
 
-A text that is longer than `windowSize` is analyzed in overlapping parts.
+A text that is longer than `window-size` is analyzed in overlapping parts.
 Detections of different parts that overlap are combined by the rules for overlapping
-ranges in [Detection and Resolution](#detection-and-resolution). Set `overlapSize` to more
+ranges in [Detection and Resolution](#detection-and-resolution). Set `overlap-size` to more
 tokens than the longest value you expect to detect, so that one part contains the whole value.
 
 Each analyzer instance runs one model call at a time, and waiting counts toward `timeout`.
@@ -728,8 +741,9 @@ can return after `timeout`. If that call was the last one, its detections are us
 
 Each detection has a score from 0 to 1 that tells how confident the model is. The model
 gives every token a probability for its label, and the score of a detection is the mean
-over its tokens. To drop detections with low scores, set a confidence floor for the
-analyzer's provider ID, which is `ONNX` unless you set `providerId`:
+over its tokens. To drop detections with low scores, set a minimum score. The example below
+drops detections of the ONNX analyzer that score lower than 0.6. `ONNX` is the ID of the
+analyzer that the starter creates.
 
 ```yaml
 spring:
@@ -740,17 +754,50 @@ spring:
           ONNX: 0.6
 ```
 
-To use more than one model, such as one model for each language, register an analyzer
-for each model with its own `providerId`. Map labels that mean the same thing to the same
-entity type in every analyzer. Otherwise a value that two analyzers report under different
-entity types becomes the generic `PII` type. A model can also report detections in text of
-a language it was not trained on, under any of its labels. A confidence floor for that
-model's provider ID removes the ones with low scores. To protect only some entity types,
-list them in `analysis.included-entity-types`.
-
 The model decides which languages are recognized. Choose a model trained for the
 languages in your text. The language setting `analysis.language` has no effect on this
-analyzer.
+analyzer. To protect only some entity types, list them in `analysis.included-entity-types`.
+
+### Use More Than One Model
+
+The `spring.ai.privacy.onnx` properties configure one model. To use more than one, such as
+one model for each language, register an analyzer bean for each model instead:
+
+```java
+@Bean(destroyMethod = "close")
+OnnxPiiAnalyzer englishAnalyzer() {
+    return analyzer("ONNX_EN", Path.of("models/pii-en"));
+}
+
+@Bean(destroyMethod = "close")
+OnnxPiiAnalyzer koreanAnalyzer() {
+    return analyzer("ONNX_KO", Path.of("models/pii-ko"));
+}
+
+private static OnnxPiiAnalyzer analyzer(String providerId, Path directory) {
+    return new OnnxPiiAnalyzer(OnnxPiiAnalyzerConfig.builder()
+        .providerId(providerId)
+        .model(directory.resolve("model.onnx"))
+        .tokenizer(directory.resolve("tokenizer.json"))
+        .modelConfig(directory.resolve("config.json"))
+        .labelMapping("NAME", "PERSON")
+        .build());
+}
+```
+
+Give each analyzer its own `providerId`. The builder has a method for each property, named
+in camel case, such as `windowSize` for `window-size`. When the application registers an
+`OnnxPiiAnalyzer` bean, the model in the properties is not loaded, even if `onnx.enabled`
+is `true`. Register every model as a bean.
+
+Map labels that mean the same thing to the same entity type in every analyzer. Otherwise a
+value that two analyzers report under different entity types becomes the generic `PII` type.
+A model can also report detections in text of a language it was not trained on, under any of
+its labels. A minimum score for that model's provider ID removes the ones with low scores.
+
+The analyzer holds memory outside the Java heap, which the garbage collector does not
+free. `destroyMethod = "close"` releases it when the application stops. If you create an
+analyzer outside Spring, close it yourself or use try-with-resources.
 
 ### Verified Models
 

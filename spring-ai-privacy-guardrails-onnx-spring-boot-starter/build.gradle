@@ -1,0 +1,19 @@
+description = 'Spring Boot starter for the ONNX privacy analyzer adapter.'
+
+dependencies {
+    api platform("org.springframework.boot:spring-boot-dependencies:${providers.gradleProperty('springBootVersion').get()}")
+    api project(':spring-ai-privacy-guardrails-onnx')
+    api project(':spring-ai-privacy-guardrails-spring-boot-starter')
+
+    implementation 'org.springframework.boot:spring-boot-autoconfigure'
+    annotationProcessor "org.springframework.boot:spring-boot-configuration-processor:${providers.gradleProperty('springBootVersion').get()}"
+
+    testImplementation 'org.springframework.boot:spring-boot-test'
+}
+
+tasks.withType(Test).configureEach {
+    // The tests load the small models that the ONNX analyzer module keeps for its own tests.
+    def syntheticModels = project(':spring-ai-privacy-guardrails-onnx').file('src/test/resources/synthetic')
+    inputs.dir(syntheticModels)
+    systemProperty 'onnx.test.synthetic-models', syntheticModels.absolutePath
+}

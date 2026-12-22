@@ -8,7 +8,7 @@ description: >-
 [English](../privacy.md) | **한국어**
 
 <!-- i18n-source: docs/privacy.md -->
-<!-- i18n-source-sha256: dbeb4fab1a4873083b97b14a7d59871e5fb17ccad03d1980fea4f14ca868388f -->
+<!-- i18n-source-sha256: 56ed1dd18c8d12a87a2334bc54b9baf5523b59e8f5cfae9301616794c32903ac -->
 
 개인정보 보호는 탐지된 개인정보를 요청별 불투명 토큰으로 바꾸어 모델에 전달합니다.
 도구에는 정책이 허용한 원문만 공개하고, 도구 결과도 모델이나 애플리케이션에
@@ -80,9 +80,19 @@ Spring AI 표준 메시지와 `DeepSeekAssistantMessage`를 지원합니다.
 | `opennlp.enabled` | `false` | 사용자가 제공한 로컬 OpenNLP 모델을 활성화합니다. |
 | `opennlp.tokenizer-model` | 미설정 | 선택적인 tokenizer 모델 리소스입니다. 설정하지 않으면 `SimpleTokenizer`를 사용합니다. |
 | `opennlp.entity-models` | 비어 있음 | 정규 엔티티 유형을 필수 name-finder 모델 리소스에 연결합니다. |
+| `onnx.enabled` | `false` | ONNX 분석기를 활성화합니다. |
+| `onnx.model` | 미설정 | ONNX 모델 파일의 경로입니다. 필수입니다. |
+| `onnx.tokenizer` | 미설정 | 모델의 `tokenizer.json` 경로입니다. 필수입니다. |
+| `onnx.model-config` | 미설정 | 모델의 `config.json` 경로입니다. 필수입니다. |
+| `onnx.label-mapping` | 비어 있음 | 다른 이름으로 보고할 모델 라벨과 그 엔티티 유형입니다. |
+| `onnx.labels-to-ignore` | 비어 있음 | 탐지 결과를 보고하지 않을 모델 라벨입니다. |
+| `onnx.window-size` | `512` | 모델이 한 번에 읽는 최대 토큰 수입니다. [분석기 설정](#분석기-설정)을 참고하세요. |
+| `onnx.overlap-size` | `onnx.window-size`의 4분의 1 | 긴 글을 나눌 때 이웃한 두 부분이 함께 갖는 토큰 수입니다. |
+| `onnx.intra-op-threads` | `2` | 모델을 한 번 실행할 때 사용하는 CPU 스레드 수입니다. |
+| `onnx.timeout` | `30s` | 분석 한 번에 허용하는 시간입니다. |
 
 규칙 선택 목록(`rules.presets`, `rules.include`, `rules.exclude`), Presidio `headers`,
-OpenNLP `entity-models`의 기본값은 비어 있습니다.
+OpenNLP `entity-models`, ONNX `label-mapping`과 `labels-to-ignore`의 기본값은 비어 있습니다.
 Spring Boot 설정 메타데이터는 IDE 자동 완성을 제공합니다.
 
 `analysis.language`는 영숫자 단어를 하나의 하이픈 또는 밑줄로 구분한
@@ -570,12 +580,12 @@ ONNX 분석기는 개체명 인식(NER) 모델을 애플리케이션 JVM 안에�
 두지 않습니다. 이런 모델은 글을 읽고 이름, 전화번호 같은 값이 있는 부분을 표시합니다.
 Hugging Face에서는 이런 모델을 Token Classification 작업으로 분류합니다. 모델 파일은 ONNX
 형식이고 ONNX Runtime으로 CPU에서 실행합니다. 무엇을 얼마나 잘 찾는지는 선택한 모델이
-결정합니다. 이 모듈은 0.7.0부터 제공합니다.
+결정합니다. 클라이언트 스타터와 함께 ONNX 스타터를 추가합니다. 이 스타터는 0.7.0부터 제공합니다.
 
 Gradle:
 
 ```gradle
-implementation "io.github.ultramancode:spring-ai-privacy-guardrails-onnx:0.7.0"
+implementation "io.github.ultramancode:spring-ai-privacy-guardrails-onnx-spring-boot-starter:0.7.0"
 ```
 
 Maven:
@@ -583,7 +593,7 @@ Maven:
 ```xml
 <dependency>
     <groupId>io.github.ultramancode</groupId>
-    <artifactId>spring-ai-privacy-guardrails-onnx</artifactId>
+    <artifactId>spring-ai-privacy-guardrails-onnx-spring-boot-starter</artifactId>
     <version>0.7.0</version>
 </dependency>
 ```
@@ -599,25 +609,29 @@ Maven:
 파일은 Hugging Face의 모델 저장소에서 받습니다. [검증한 모델](#검증한-모델) 아래의 표에
 라이브러리가 테스트하는 모델이 있습니다. 저장소에 따라 모델의 일부를 `model.onnx_data` 같은
 별도 파일에 두기도 합니다. 그 파일도 ONNX 파일과 같은 위치에 둡니다.
-예제는 애플리케이션 작업 디렉터리 기준 `models/pii`에서 파일을 읽습니다.
 
-클라이언트 스타터와 함께 분석기를 Spring Bean으로 등록합니다.
+분석기를 활성화하고 파일과 라벨을 설정합니다.
 
-```java
-@Bean(destroyMethod = "close")
-OnnxPiiAnalyzer onnxPiiAnalyzer() {
-    Path directory = Path.of("models/pii");
-    return new OnnxPiiAnalyzer(OnnxPiiAnalyzerConfig.builder()
-        .model(directory.resolve("model.onnx"))
-        .tokenizer(directory.resolve("tokenizer.json"))
-        .modelConfig(directory.resolve("config.json"))
-        .labelMapping("NAME", "PERSON")
-        .labelMapping("PHONE", "PHONE_NUMBER")
-        .labelMapping("RRN", "KR_RRN")
-        .labelsToIgnore("QUANTITY", "TIME")
-        .build());
-}
+```yaml
+spring:
+  ai:
+    privacy:
+      onnx:
+        enabled: true
+        model: models/pii/model.onnx
+        tokenizer: models/pii/tokenizer.json
+        model-config: models/pii/config.json
+        label-mapping:
+          NAME: PERSON
+          PHONE: PHONE_NUMBER
+          RRN: KR_RRN
+        labels-to-ignore:
+          - QUANTITY
+          - TIME
 ```
+
+상대 경로는 애플리케이션의 작업 디렉터리에서 시작합니다. 애플리케이션 JAR 안에 넣은 모델은
+읽을 수 없으므로 파일을 애플리케이션과 함께 따로 배포하세요.
 
 라벨은 모델의 `config.json`에 있습니다. 파일을 열어 `id2label`을 찾으면 이런 모양입니다.
 
@@ -638,21 +652,20 @@ OnnxPiiAnalyzer onnxPiiAnalyzer() {
 
 분석기는 모델이 예측한 라벨을 모두 보고합니다.
 
-- `labelMapping(label, entityType)`은 라벨을 다른 엔티티 유형으로 보고합니다. 엔티티 유형에는
+- `label-mapping`은 라벨을 다른 엔티티 유형으로 보고합니다. 엔티티 유형에는
   `EMPLOYEE_ID`처럼 유효한 엔티티 라벨을 자유롭게 쓸 수 있습니다.
 - 매핑하지 않은 라벨은 자기 이름을 대문자로 바꿔 보고합니다. 영문자와 숫자는 그대로 두고,
   그 사이의 다른 문자는 밑줄 하나로 씁니다. 라벨이 `first-name`이면 `FIRST_NAME`으로
   보고됩니다. 예제의 `CARD_NUMBER`처럼 이미 이 형식인 라벨은 바뀌지 않고 그대로 보고됩니다.
-  영문자와 숫자가 하나도 없는 라벨은 `PII`로 보고됩니다. 이런 라벨은 `labelMapping`으로 이름을
+  영문자와 숫자가 하나도 없는 라벨은 `PII`로 보고됩니다. 이런 라벨은 `label-mapping`으로 이름을
   지정하세요.
-- `labelsToIgnore(labels)`는 라벨을 결과에서 뺍니다.
+- `labels-to-ignore`는 라벨을 결과에서 뺍니다.
+
+라벨에 공백이나 한글 같은 문자가 있으면 `label-mapping`에 `"[이름]": PERSON`처럼 대괄호와
+따옴표로 감싸서 쓰세요. 그대로 쓰면 Spring Boot가 그 문자를 지워서 매핑이 적용되지 않습니다.
 
 모델의 `config.json`에서 라벨을 확인하세요. 예제의 수량과 시간처럼 애플리케이션에서
 개인정보로 다루지 않는 라벨은 무시하도록 설정하세요.
-
-분석기는 Java 힙 밖의 메모리를 사용하고, 이 메모리는 가비지 컬렉터가 해제하지 않습니다.
-다 쓴 분석기는 닫아야 합니다. `destroyMethod = "close"`로 Spring Bean에 등록하거나, 수명을
-직접 관리할 때는 try-with-resources를 사용하세요.
 
 ### 모델 요구사항
 
@@ -667,7 +680,7 @@ OnnxPiiAnalyzer onnxPiiAnalyzer() {
 | 토크나이저 | Hugging Face `tokenizer.json`. 분석기는 `tokenizer_config.json`을 읽지 않습니다 |
 
 ONNX 도구가 보여 주는 형태로는 입력이 `[batch, sequence]`, 출력이 `[batch, sequence, labels]`입니다.
-batch는 모델을 한 번 실행할 때 넣는 토큰 목록의 수입니다. 분석기는 긴 글을 최대 `windowSize`
+batch는 모델을 한 번 실행할 때 넣는 토큰 목록의 수입니다. 분석기는 긴 글을 최대 `window-size`
 토큰씩 나누고 한 부분씩 모델을 실행하므로 batch는 항상 1입니다. sequence는 그 목록의 토큰
 수이고 모델에 고정되어 있지 않아야 합니다. 입력 값은 INT64 또는 INT32, 출력 값은 FLOAT여야 합니다.
 
@@ -683,19 +696,18 @@ batch는 모델을 한 번 실행할 때 넣는 토큰 목록의 수입니다. �
 
 ### 분석기 설정
 
-`OnnxPiiAnalyzerConfig.builder()`로 설정합니다.
+`spring.ai.privacy.onnx` 아래에 설정합니다.
 
-| 설정 | 기본값 | 설명 |
+| 속성 | 기본값 | 설명 |
 | --- | --- | --- |
-| `providerId` | `ONNX` | 분석기 ID입니다. 함께 실행하는 분석기는 분석기 ID가 서로 달라야 합니다. |
-| `windowSize` | `512` | 모델이 한 번에 읽는 최대 토큰 수입니다. 토크나이저가 입력의 앞뒤에 붙이는 표시용 토큰(보통 2개)을 포함합니다. 모델 문서가 밝힌 입력 길이를 넘지 않게 설정하세요. `config.json`의 `max_position_embeddings`보다 크면 시작할 때 실패합니다. |
-| `overlapSize` | `windowSize`의 4분의 1 | `windowSize`보다 긴 글은 여러 부분으로 나누어 읽습니다. 이웃한 두 부분이 함께 갖는 토큰 수입니다. `windowSize`에서 표시용 토큰 수를 뺀 값보다 작아야 합니다. |
-| `intraOpThreads` | `2` | 모델을 한 번 실행할 때 사용하는 CPU 스레드 수입니다. |
-| `timeout` | 30초 | 글 하나를 분석하는 데 허용하는 시간입니다. 글이 길수록 분석 시간도 늘어납니다. 구조화된 JSON 문서는 한 번의 배치로 분석하는 값들이 이 시간을 함께 씁니다. 배치 하나에는 값이 최대 `processing.max-analysis-segments`개 들어갑니다. |
+| `window-size` | `512` | 모델이 한 번에 읽는 최대 토큰 수입니다. 토크나이저가 입력의 앞뒤에 붙이는 표시용 토큰(보통 2개)을 포함합니다. 모델 문서가 밝힌 입력 길이를 넘지 않게 설정하세요. `config.json`의 `max_position_embeddings`보다 크면 시작할 때 실패합니다. |
+| `overlap-size` | `window-size`의 4분의 1 | `window-size`보다 긴 글은 여러 부분으로 나누어 읽습니다. 이웃한 두 부분이 함께 갖는 토큰 수입니다. `window-size`에서 표시용 토큰 수를 뺀 값보다 작아야 합니다. |
+| `intra-op-threads` | `2` | 모델을 한 번 실행할 때 사용하는 CPU 스레드 수입니다. |
+| `timeout` | `30s` | 글 하나를 분석하는 데 허용하는 시간입니다. 글이 길수록 분석 시간도 늘어납니다. 구조화된 JSON 문서는 한 번의 배치로 분석하는 값들이 이 시간을 함께 씁니다. 배치 하나에는 값이 최대 `processing.max-analysis-segments`개 들어갑니다. |
 
-`windowSize`보다 긴 글은 서로 겹치는 여러 부분으로 나누어 분석합니다.
+`window-size`보다 긴 글은 서로 겹치는 여러 부분으로 나누어 분석합니다.
 서로 다른 부분의 탐지 결과가 겹치면 [탐지와 해석](#탐지와-해석)의 겹치는 범위 규칙에 따라
-합칩니다. `overlapSize`는 찾으려는 값 중 가장 긴 값의 토큰 수보다 크게 설정하세요.
+합칩니다. `overlap-size`는 찾으려는 값 중 가장 긴 값의 토큰 수보다 크게 설정하세요.
 그래야 한 부분에 값 전체가 들어갑니다.
 
 분석기 인스턴스 하나는 모델 호출을 한 번에 하나씩 실행하고, 기다린 시간도 `timeout`에
@@ -706,8 +718,8 @@ batch는 모델을 한 번 실행할 때 넣는 토큰 목록의 수입니다. �
 
 탐지 결과마다 0에서 1 사이의 점수가 붙습니다. 모델이 얼마나 확신하는지를 나타냅니다.
 모델은 토큰마다 라벨의 확률을 내고, 탐지 결과의 점수는 그 결과를 이루는 토큰들의 확률을
-평균한 값입니다. 점수가 낮은 결과를 걸러 내려면 분석기 ID에 신뢰도 하한을 설정하세요.
-`providerId`를 지정하지 않았다면 분석기 ID는 `ONNX`입니다.
+평균한 값입니다. 점수가 낮은 결과를 빼려면 최소 점수를 설정하세요. 아래 예시는 ONNX 분석기가
+찾은 결과 중 0.6보다 낮은 것을 뺍니다. `ONNX`는 스타터가 만드는 분석기의 ID입니다.
 
 ```yaml
 spring:
@@ -718,15 +730,50 @@ spring:
           ONNX: 0.6
 ```
 
-언어마다 모델을 하나씩 쓰는 경우처럼 모델을 여러 개 쓰려면, 모델마다 분석기를 등록하고
-서로 다른 `providerId`를 지정하세요. 뜻이 같은 라벨은 모든 분석기에서 같은 엔티티 유형으로
-연결하세요. 그러지 않으면 두 분석기가 서로 다른 엔티티 유형으로 보고한 값은 일반 `PII`
-유형이 됩니다. 모델은 학습하지 않은 언어의 글에서도 탐지 결과를 낼 수 있고, 이때 어떤
-라벨이든 붙을 수 있습니다. 그 모델의 분석기 ID에 신뢰도 하한을 설정하면 점수가 낮은 결과를
-걸러 냅니다. 일부 엔티티 유형만 보호하려면 `analysis.included-entity-types`에 나열하세요.
-
 어떤 언어를 알아보는지는 모델이 정합니다. 다루는 글의 언어로 학습한 모델을 고르세요.
-언어 설정인 `analysis.language`는 이 분석기에 영향을 주지 않습니다.
+언어 설정인 `analysis.language`는 이 분석기에 영향을 주지 않습니다. 일부 엔티티 유형만
+보호하려면 `analysis.included-entity-types`에 나열하세요.
+
+### 모델 여러 개 사용
+
+`spring.ai.privacy.onnx` 속성으로는 모델 하나를 설정합니다. 언어마다 모델을 하나씩 쓰는
+경우처럼 모델을 여러 개 쓰려면, 속성 대신 모델마다 분석기 Bean을 등록하세요.
+
+```java
+@Bean(destroyMethod = "close")
+OnnxPiiAnalyzer englishAnalyzer() {
+    return analyzer("ONNX_EN", Path.of("models/pii-en"));
+}
+
+@Bean(destroyMethod = "close")
+OnnxPiiAnalyzer koreanAnalyzer() {
+    return analyzer("ONNX_KO", Path.of("models/pii-ko"));
+}
+
+private static OnnxPiiAnalyzer analyzer(String providerId, Path directory) {
+    return new OnnxPiiAnalyzer(OnnxPiiAnalyzerConfig.builder()
+        .providerId(providerId)
+        .model(directory.resolve("model.onnx"))
+        .tokenizer(directory.resolve("tokenizer.json"))
+        .modelConfig(directory.resolve("config.json"))
+        .labelMapping("NAME", "PERSON")
+        .build());
+}
+```
+
+분석기마다 서로 다른 `providerId`를 지정하세요. 빌더에는 속성마다 메서드가 있고, 이름은
+`window-size`의 `windowSize`처럼 카멜 표기로 씁니다. 애플리케이션이 `OnnxPiiAnalyzer` Bean을
+등록하면 `onnx.enabled`가 `true`여도 속성에 설정한 모델은 불러오지 않습니다. 사용할 모델을
+모두 Bean으로 등록하세요.
+
+뜻이 같은 라벨은 모든 분석기에서 같은 엔티티 유형으로 연결하세요. 그러지 않으면 두 분석기가
+서로 다른 엔티티 유형으로 보고한 값은 일반 `PII` 유형이 됩니다. 모델은 학습하지 않은 언어의
+글에서도 탐지 결과를 낼 수 있고, 이때 어떤 라벨이든 붙을 수 있습니다. 그 모델의 분석기 ID에
+최소 점수를 설정하면 점수가 낮은 결과를 뺍니다.
+
+분석기는 Java 힙 밖의 메모리를 사용하고, 이 메모리는 가비지 컬렉터가 해제하지 않습니다.
+`destroyMethod = "close"`를 지정하면 애플리케이션이 종료될 때 해제합니다. Spring 밖에서 만든
+분석기는 직접 닫거나 try-with-resources를 사용하세요.
 
 ### 검증한 모델
 

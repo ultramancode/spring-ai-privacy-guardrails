@@ -2,6 +2,7 @@ package io.github.ultramancode.springai.privacy.core;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -14,6 +15,8 @@ public final class EntityTypeRegistry {
     static final String ENTITY_TYPE_REGEX = "[A-Z0-9]+(?:_[A-Z0-9]+)*";
 
     private static final Pattern ENTITY_TYPE_PATTERN = Pattern.compile(ENTITY_TYPE_REGEX);
+    private static final Pattern UNSUPPORTED_CHARACTERS = Pattern.compile("[^A-Z0-9]+");
+    private static final Pattern OUTER_UNDERSCORES = Pattern.compile("^_|_$");
     private static final Set<String> DEFAULT_CANONICAL_TYPES = Set.of(
         PiiEntityTypes.PII,
         PiiEntityTypes.PERSON,
@@ -122,6 +125,32 @@ public final class EntityTypeRegistry {
                     "entityType must use uppercase ASCII letters and digits "
                             + "separated by single underscores"
             );
+        }
+        return entityType;
+    }
+
+    /**
+     * Converts a label reported by an analyzer or a model to the entity-type format.
+     * English letters become uppercase, digits are kept, and anything between them becomes
+     * one underscore, so {@code first-name} becomes {@code FIRST_NAME}. A label becomes
+     * {@code PII} if it has no English letter or digit, or if the converted name is too long.
+     *
+     * @param label label as the analyzer or model spells it
+     * @return an entity type that {@link #requireValidEntityType(String)} accepts
+     */
+    public static String toEntityType(String label) {
+        if (label == null) {
+            throw new IllegalArgumentException("label must not be null");
+        }
+        // The length is checked first because this pattern can overflow the stack on a very long label.
+        if (label.length() <= MAX_ENTITY_TYPE_LENGTH && ENTITY_TYPE_PATTERN.matcher(label).matches()) {
+            return label;
+        }
+        String uppercase = label.toUpperCase(Locale.ROOT);
+        String withUnderscores = UNSUPPORTED_CHARACTERS.matcher(uppercase).replaceAll("_");
+        String entityType = OUTER_UNDERSCORES.matcher(withUnderscores).replaceAll("");
+        if (entityType.isEmpty() || entityType.length() > MAX_ENTITY_TYPE_LENGTH) {
+            return PiiEntityTypes.PII;
         }
         return entityType;
     }

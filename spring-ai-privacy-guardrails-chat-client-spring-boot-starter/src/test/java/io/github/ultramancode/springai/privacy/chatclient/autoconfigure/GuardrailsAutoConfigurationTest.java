@@ -25,6 +25,7 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.client.AdvisorParams;
@@ -47,6 +48,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authorization.AuthorizationDecision;
@@ -62,6 +65,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
+@ExtendWith(OutputCaptureExtension.class)
 class GuardrailsAutoConfigurationTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
         .withConfiguration(AutoConfigurations.of(PrivacyGuardrailsAutoConfiguration.class,
@@ -298,6 +302,35 @@ class GuardrailsAutoConfigurationTest {
                 assertThat(privacyEventCount).hasValueGreaterThan(0);
                 assertThat(completedObservationCount).hasValueGreaterThan(0);
             });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void observerExceptionsAreLoggedAndTheRequestStillSucceeds(boolean streaming, CapturedOutput output) {
+        EchoModel chatModel = new EchoModel("Alice");
+        runner.withBean(PrivacyService.class, GuardrailsAutoConfigurationTest::privacyService)
+            .withBean(InspectionService.class, () -> recordingInspectionService(new ArrayList<>()))
+            .withBean(PrivacyEnforcementObserver.class, () -> event -> {
+                throw new IllegalStateException("privacy event not recorded");
+            })
+            .withBean(InspectionObserver.class, () -> (report, execution) -> {
+                throw new IllegalStateException("inspection report not recorded");
+            })
+            .withBean(GuardrailsPolicy.class, () -> GuardrailsPolicy.builder()
+                .privacy(GuardrailsPolicy.Privacy.builder().outputProtection().redact().build())
+                .inspection(GuardrailsPolicy.Inspection.builder().finalOutputInspectionEnabled(true).build()).build())
+            .run(context -> {
+                ChatClient chatClient = context.getBean(GuardrailsChatClientFactory.class)
+                    .builder(chatModel).build();
+
+                assertThat(invoke(chatClient, streaming)).isEqualTo("[REDACTED_PERSON]");
+                assertThat(chatModel.lastPrompt.getUserMessage().getText())
+                    .matches(OpaquePiiTokenFormat.patternForEntityType("PERSON"));
+            });
+
+        assertThat(output)
+            .contains("PrivacyEnforcementObserver threw an exception", "privacy event not recorded")
+            .contains("InspectionObserver threw an exception", "inspection report not recorded");
     }
 
     @Test

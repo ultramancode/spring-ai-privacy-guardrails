@@ -9,6 +9,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -70,6 +74,56 @@ class PrivacyServiceResolutionTest {
         assertThat(result.failures()).containsExactly(expected);
         assertThat(observed).containsExactly(expected);
         assertThat(observed.toString()).doesNotContain("Alice");
+    }
+
+    @Test
+    void observerExceptionIsLoggedAndDoesNotChangeTheAnalysis() {
+        IllegalStateException observerFailure = new IllegalStateException("metrics unavailable");
+        PrivacyService service = new PrivacyService(
+            List.of(
+                namedAnalyzer("BROKEN", null),
+                namedAnalyzer("RULES", List.of(new PiiSpan("PERSON", 0, 5, 0.9)))
+            ),
+            PiiAnalysisOptions.defaults(),
+            EntityTypeRegistry.defaults(),
+            PiiResolutionPolicy.builder()
+                .failurePolicy(PiiAnalyzerFailurePolicy.ALLOW_PARTIAL)
+                .build(),
+            failure -> {
+                throw observerFailure;
+            },
+            PrivacyProcessingLimits.defaults()
+        );
+        List<LogRecord> logs = new ArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                logs.add(record);
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        Logger logger = Logger.getLogger(PiiAnalysisCoordinator.class.getName());
+        logger.addHandler(handler);
+        try {
+            PiiAnalysisResult result = service.analyzeDetailed("Alice");
+
+            assertThat(result.spans()).extracting(ResolvedPiiSpan::entityType).containsExactly("PERSON");
+            assertThat(result.failures()).extracting(PiiAnalyzerFailure::provider).containsExactly("BROKEN");
+        } finally {
+            logger.removeHandler(handler);
+        }
+        assertThat(logs).singleElement().satisfies(log -> {
+            assertThat(log.getLevel()).isEqualTo(Level.WARNING);
+            assertThat(log.getMessage()).contains("PiiAnalyzerFailureObserver");
+            assertThat(log.getThrown()).isSameAs(observerFailure);
+        });
     }
 
     @Test

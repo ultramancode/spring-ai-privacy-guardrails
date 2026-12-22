@@ -12,6 +12,8 @@ import java.util.stream.Collectors;
 /** Runs inspectors in the supplied order and decides whether the request may proceed. */
 public final class InspectionService {
 
+    private static final System.Logger logger = System.getLogger(InspectionService.class.getName());
+
     private record RegisteredInspector(
             String id, ContentInspector inspector, InspectionFailurePolicy failurePolicy) {}
 
@@ -230,8 +232,10 @@ public final class InspectionService {
             InspectorExecutionListener executionListener, String inspectorId) {
         try {
             return executionListener.onStart(inspectorId);
-        } catch (RuntimeException ignored) {
-            /* Observability cannot change enforcement. */
+        } catch (RuntimeException listenerFailure) {
+            logger.log(System.Logger.Level.WARNING,
+                    "InspectorExecutionListener threw an exception. The inspection decision is not affected.",
+                    listenerFailure);
             return null;
         }
     }
@@ -243,8 +247,10 @@ public final class InspectionService {
         }
         try {
             completion.onFinish(outcome, decision);
-        } catch (RuntimeException ignored) {
-            /* Observability cannot change enforcement. */
+        } catch (RuntimeException listenerFailure) {
+            logger.log(System.Logger.Level.WARNING,
+                    "InspectorExecutionListener threw an exception. The inspection decision is not affected.",
+                    listenerFailure);
         }
     }
 

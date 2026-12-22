@@ -1262,7 +1262,8 @@ request. Observers must not assume those threads are the same.
 
 Short operations such as logging and metrics updates can run directly. If
 network or database I/O is needed, enqueue the work and return promptly.
-Non-fatal observer failures are ignored and cannot change privacy enforcement.
+Non-fatal observer failures are logged as warnings and cannot change privacy
+enforcement.
 
 The ChatClient Spring Boot starter connects a `PrivacyEnforcementObserver` bean
 to the factory. Without Spring Boot, pass the observer through

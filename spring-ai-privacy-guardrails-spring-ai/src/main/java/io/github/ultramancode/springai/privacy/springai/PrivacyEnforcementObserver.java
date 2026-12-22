@@ -5,7 +5,7 @@ package io.github.ultramancode.springai.privacy.springai;
  * invoked concurrently. A streaming callback may run on a Reactor signal-processing
  * thread rather than the original request thread. Implementations should return
  * promptly and offload potentially blocking network or database I/O. Non-fatal
- * observer failures are isolated and cannot change privacy enforcement.
+ * observer failures are logged as warnings and cannot change privacy enforcement.
  */
 @FunctionalInterface
 public interface PrivacyEnforcementObserver {

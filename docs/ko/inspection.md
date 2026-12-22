@@ -8,7 +8,7 @@ description: >-
 [English](../inspection.md) | **한국어**
 
 <!-- i18n-source: docs/inspection.md -->
-<!-- i18n-source-sha256: cd3151a04f2c09fc8b8b814a3753363b67432857bd5c8620215e77a4af033392 -->
+<!-- i18n-source-sha256: f9e837f57458daa1d9319491aa6f7a25b6c0d55f4e57b7fb36386ba4111eb06b -->
 
 콘텐츠 검사는 모델에 전달할 텍스트를 검사합니다.
 검사에서 발견한 내용을 바탕으로 정책이 요청의 허용 여부를 결정합니다.
@@ -555,8 +555,8 @@ InspectionObserver inspectionObserver() {
 `onFailure`는 `InspectionException`으로 전달되는 실패를 받습니다.
 
 콜백은 동시에 실행될 수 있으므로 빠르게 반환해야 합니다. 콜백에서 런타임 예외가
-발생해도 검사 결정은 바뀌지 않습니다. 보고서에는 식별자와 탐지 결과가 담기며,
-프롬프트나 응답 원문은 포함되지 않습니다.
+발생하면 경고 로그가 남고, 검사 결정은 바뀌지 않습니다. 보고서에는 식별자와 탐지
+결과가 담기며, 프롬프트나 응답 원문은 포함되지 않습니다.
 
 두 콜백 모두 `InspectionExecution`을 받습니다. `phase()`는 모델 요청 검사(`MODEL_REQUEST`)
 또는 최종 출력 검사(`FINAL_OUTPUT`)를 나타냅니다. `streaming()`은 스트리밍 호출 여부입니다.

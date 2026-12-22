@@ -8,7 +8,7 @@ description: >-
 [English](../privacy.md) | **한국어**
 
 <!-- i18n-source: docs/privacy.md -->
-<!-- i18n-source-sha256: d623094885c4bbcb38cc5d2f45944970326e2ab7041225c9f720a1e7c3797af9 -->
+<!-- i18n-source-sha256: b31ceb050d402c035d0aed3264f6fdba0f2a74581b6ccfe8a36df3e399ceadc2 -->
 
 개인정보 보호는 탐지된 개인정보를 요청별 불투명 토큰으로 바꾸어 모델에 전달합니다.
 도구에는 정책이 허용한 원문만 공개하고, 도구 결과도 모델이나 애플리케이션에
@@ -1214,8 +1214,8 @@ PrivacyEnforcementObserver privacyEnforcementObserver() {
 
 로그 기록이나 메트릭 갱신처럼 짧은 작업은 콜백에서 바로 수행해도 됩니다. 네트워크나
 데이터베이스 I/O가 필요하면 작업을 별도 큐에 넣고 콜백은 즉시 반환하는 방식을
-권장합니다. 옵저버 콜백에서 발생한 비치명적 오류는 무시되며 개인정보 보호 처리에는
-영향을 주지 않습니다.
+권장합니다. 옵저버 콜백에서 발생한 비치명적 오류는 경고 로그로 남으며 개인정보 보호
+처리에는 영향을 주지 않습니다.
 
 ChatClient Spring Boot 스타터는 `PrivacyEnforcementObserver` 빈을 Factory에 연결합니다.
 Spring Boot 없이 구성할 때는

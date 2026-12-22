@@ -13,8 +13,12 @@ import io.github.ultramancode.springai.privacy.inspection.core.InspectionRequest
 import io.github.ultramancode.springai.privacy.inspection.core.InspectionResult;
 import io.github.ultramancode.springai.privacy.inspection.core.InspectionService;
 import io.micrometer.observation.ObservationRegistry;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +27,37 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@ExtendWith(OutputCaptureExtension.class)
 class InspectionEnforcementTest {
+
+    @Test
+    void observerExceptionsAreLoggedAndDoNotChangeTheDecision(CapturedOutput output) {
+        InspectionObserver observer = new InspectionObserver() {
+            @Override
+            public void onInspection(InspectionReport report, InspectionExecution execution) {
+                throw new IllegalStateException("report not recorded");
+            }
+
+            @Override
+            public void onFailure(InspectionException failure, InspectionExecution execution) {
+                throw new IllegalStateException("failure not recorded");
+            }
+        };
+        InspectionEnforcement enforcement = new InspectionEnforcement(InspectionTestSupport.attackBlockingService(),
+            InspectionLimits.defaults(), observer, ObservationRegistry.NOOP, null);
+        InspectionExecution execution = new InspectionExecution(InspectionExecution.Phase.MODEL_REQUEST, false);
+        ContentSegment attack = new ContentSegment("segment", ContentSegment.Role.USER,
+            ContentSegment.PrivacyProcessingStatus.UNKNOWN, "attack");
+
+        assertThatThrownBy(() -> enforcement.inspectAndEnforce(() -> List.of(attack), null, execution))
+            .isInstanceOf(InspectionBlockedException.class);
+        assertThatThrownBy(() -> enforcement.inspectAndEnforce(() -> {
+            throw new IllegalStateException("content unavailable");
+        }, null, execution)).isInstanceOf(InspectionException.class);
+
+        assertThat(output).contains("WARN", "InspectionObserver threw an exception",
+            "IllegalStateException: report not recorded", "IllegalStateException: failure not recorded");
+    }
 
     @ParameterizedTest
     @EnumSource(InspectionResult.Status.class)

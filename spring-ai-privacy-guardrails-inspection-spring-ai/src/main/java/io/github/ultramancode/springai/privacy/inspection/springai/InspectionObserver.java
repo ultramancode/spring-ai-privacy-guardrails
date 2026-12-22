@@ -6,7 +6,7 @@ import io.github.ultramancode.springai.privacy.inspection.core.InspectionReport;
 /**
  * Receives inspection reports and failures for application logging, metrics or auditing.
  * Callbacks may run concurrently and should return promptly.
- * Runtime exceptions in callbacks do not change the inspection decision.
+ * Runtime exceptions in callbacks are logged as warnings and do not change the inspection decision.
  */
 @FunctionalInterface
 public interface InspectionObserver {

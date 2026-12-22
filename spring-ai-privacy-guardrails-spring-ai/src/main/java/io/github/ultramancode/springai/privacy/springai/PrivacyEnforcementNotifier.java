@@ -1,11 +1,15 @@
 package io.github.ultramancode.springai.privacy.springai;
 
 import io.github.ultramancode.springai.privacy.core.PrivacyFailureSanitizer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Objects;
 
 /** Isolates optional enforcement observers from the privacy boundary. */
 final class PrivacyEnforcementNotifier {
+
+    private static final Logger logger = LoggerFactory.getLogger(PrivacyEnforcementNotifier.class);
 
     private final PrivacyEnforcementObserver observer;
 
@@ -22,6 +26,8 @@ final class PrivacyEnforcementNotifier {
             this.observer.onEnforcement(event);
         } catch (Throwable observerFailure) {
             PrivacyFailureSanitizer.rethrowIfFatal(observerFailure);
+            logger.warn("PrivacyEnforcementObserver threw an exception. Privacy enforcement is not affected.",
+                    observerFailure);
         }
     }
 }

@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -108,7 +112,7 @@ class InspectorExecutionListenerTest {
     }
 
     @Test
-    void listenerExceptionsDoNotChangeTheInspection() {
+    void listenerExceptionsAreLoggedAndDoNotChangeTheInspection() {
         InspectionService service = new InspectionService(List.of(
                 inspector("start-fails", InspectionResult.completed(Set.of("s1"), List.of())),
                 inspector("finish-fails", InspectionResult.completed(Set.of("s1"), List.of()))));
@@ -121,11 +125,34 @@ class InspectorExecutionListenerTest {
             };
         };
 
-        InspectionReport report = service.inspect(
-                request(ContentSegment.PrivacyProcessingStatus.UNKNOWN), null, failingListener);
+        List<LogRecord> logs = new ArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                logs.add(record);
+            }
 
-        assertThat(report.decision()).isEqualTo(InspectionDecision.ALLOW);
-        assertThat(report.outcomes()).extracting(InspectionReport.Outcome::inspectorId)
-                .containsExactly("start-fails", "finish-fails");
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        Logger logger = Logger.getLogger(InspectionService.class.getName());
+        logger.addHandler(handler);
+        try {
+            InspectionReport report = service.inspect(
+                    request(ContentSegment.PrivacyProcessingStatus.UNKNOWN), null, failingListener);
+
+            assertThat(report.decision()).isEqualTo(InspectionDecision.ALLOW);
+            assertThat(report.outcomes()).extracting(InspectionReport.Outcome::inspectorId)
+                    .containsExactly("start-fails", "finish-fails");
+        } finally {
+            logger.removeHandler(handler);
+        }
+        assertThat(logs).extracting(LogRecord::getLevel).containsOnly(Level.WARNING);
+        assertThat(logs).extracting(log -> log.getThrown().getMessage()).containsExactly("start", "finish");
     }
 }

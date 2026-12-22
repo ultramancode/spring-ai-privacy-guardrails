@@ -478,6 +478,9 @@ final class PiiAnalysisCoordinator {
             this.failureObserver.onAnalyzerFailure(failure);
         } catch (Throwable observerFailure) {
             PrivacyFailureSanitizer.rethrowIfFatal(observerFailure);
+            logger.log(System.Logger.Level.WARNING,
+                    "PiiAnalyzerFailureObserver threw an exception. The PII analysis outcome is not affected.",
+                    observerFailure);
         }
     }
 

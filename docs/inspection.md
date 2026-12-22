@@ -561,8 +561,8 @@ in your application. The library does not log these reports automatically.
 `FAIL_OPEN`. `onFailure` receives failures reported as `InspectionException`.
 
 Callbacks may run concurrently and should return promptly. A runtime exception in a
-callback does not change the inspection decision. Reports contain identifiers and
-findings without prompt or response text.
+callback is logged as a warning and does not change the inspection decision. Reports
+contain identifiers and findings without prompt or response text.
 
 Both callbacks receive `InspectionExecution`. Its `phase()` identifies model request
 (`MODEL_REQUEST`) or final output (`FINAL_OUTPUT`) inspection.

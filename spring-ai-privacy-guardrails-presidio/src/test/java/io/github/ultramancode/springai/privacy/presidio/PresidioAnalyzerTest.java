@@ -279,6 +279,22 @@ class PresidioAnalyzerTest {
     }
 
     @Test
+    void coreKeepsAndFiltersByTheNameThatPresidioReports() throws IOException {
+        startServer(200, """
+                [{"entity_type":"US_BANK_NUMBER","start":0,"end":8,"score":0.98},
+                 {"entity_type":"DATE_TIME","start":9,"end":14,"score":0.98}]
+                """);
+        PrivacyService service = new PrivacyService(
+                List.of(new PresidioAnalyzer(config())),
+                PiiAnalysisOptions.builder().includedEntityTypes(List.of("US_BANK_NUMBER")).build()
+        );
+
+        assertThat(service.analyze("12345678 today"))
+                .extracting(ResolvedPiiSpan::entityType)
+                .containsExactly("US_BANK_NUMBER");
+    }
+
+    @Test
     void analyzeServerFailureRemainsVisibleToCorePolicy() throws IOException {
         startServer(500, "error");
         PresidioAnalyzer analyzer = new PresidioAnalyzer(config());

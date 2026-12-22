@@ -130,13 +130,15 @@ public interface PiiAnalyzer {
     }
 
     /**
-     * Returns exact uppercase canonical entity types that this locally configured
-     * analyzer is trusted to emit.
-     * Remote or otherwise untrusted analyzers must keep the default empty set.
+     * Returns every entity type that this analyzer can report. The types are used only to find
+     * misspelled names in {@link PiiAnalysisOptions#includedEntityTypes()} at startup. They do
+     * not change how detections are named or filtered.
+     * Keep the default empty set when the types are not known in advance, as with a remote
+     * service.
      *
-     * @return non-null canonical entity types trusted from this analyzer
+     * @return non-null entity types that this analyzer can report, or an empty set if unknown
      */
-    default Set<String> trustedEntityTypes() {
+    default Set<String> supportedEntityTypes() {
         return Set.of();
     }
 }

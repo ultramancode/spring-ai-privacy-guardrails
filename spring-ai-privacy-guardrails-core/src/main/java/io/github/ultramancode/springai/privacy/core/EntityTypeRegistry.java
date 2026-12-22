@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Owns entity-type syntax, trusted canonical types, and explicit analyzer aliases. */
+/** Owns the entity-type format and the configured aliases. */
 public final class EntityTypeRegistry {
 
     static final int MAX_ENTITY_TYPE_LENGTH = 128;
@@ -17,7 +17,7 @@ public final class EntityTypeRegistry {
     private static final Pattern ENTITY_TYPE_PATTERN = Pattern.compile(ENTITY_TYPE_REGEX);
     private static final Pattern UNSUPPORTED_CHARACTERS = Pattern.compile("[^A-Z0-9]+");
     private static final Pattern OUTER_UNDERSCORES = Pattern.compile("^_|_$");
-    private static final Set<String> DEFAULT_CANONICAL_TYPES = Set.of(
+    private static final Set<String> DEFAULT_ENTITY_TYPES = Set.of(
         PiiEntityTypes.PII,
         PiiEntityTypes.PERSON,
         PiiEntityTypes.ORGANIZATION,
@@ -34,30 +34,30 @@ public final class EntityTypeRegistry {
         PiiEntityTypes.NRP,
         PiiEntityTypes.MEDICAL_LICENSE
     );
+    /**
+     * Country-specific types. Unlike the default types, the allowlist accepts them only when an
+     * analyzer can report them.
+     */
+    private static final Set<String> COUNTRY_ENTITY_TYPES = Set.of(
+        PiiEntityTypes.KR_RRN,
+        PiiEntityTypes.KR_FRN,
+        PiiEntityTypes.KR_BRN,
+        PiiEntityTypes.KR_DRIVER_LICENSE,
+        PiiEntityTypes.US_SSN,
+        PiiEntityTypes.US_ITIN,
+        PiiEntityTypes.US_MBI
+    );
 
     private final Map<String, String> aliases;
-    private final Set<String> trustedCanonicalTypes;
 
     /**
-     * Creates a registry with explicit aliases and the library's built-in
-     * canonical entity types.
+     * Creates a registry with explicit aliases.
      *
-     * @param aliases analyzer label to canonical entity-type mappings. Keys and
-     * values must use exact canonical label syntax before alias chains are resolved
+     * @param aliases analyzer label to entity-type mappings. Keys and values must use only
+     * uppercase letters, digits, and underscores, such as {@code FIRST_NAME}. An alias may
+     * point to another alias
      */
     public EntityTypeRegistry(Map<String, String> aliases) {
-        this(aliases, Set.of());
-    }
-
-    /**
-     * Creates a registry with explicit aliases and additional application-trusted
-     * canonical types.
-     *
-     * @param aliases exact uppercase analyzer-label to canonical entity-type mappings
-     * @param trustedCanonicalTypes additional exact uppercase canonical labels
-     * that analyzers may emit without being downgraded to the generic conflict type
-     */
-    public EntityTypeRegistry(Map<String, String> aliases, Set<String> trustedCanonicalTypes) {
         Map<String, String> configuredMappings = new LinkedHashMap<>();
         Objects.requireNonNull(aliases, "aliases must not be null").forEach((sourceType, targetType) -> {
             if (sourceType == null || targetType == null) {
@@ -74,15 +74,6 @@ public final class EntityTypeRegistry {
                 resolveAlias(sourceType, configuredMappings)
         ));
         this.aliases = Map.copyOf(resolvedAliases);
-        Set<String> trusted = new LinkedHashSet<>(DEFAULT_CANONICAL_TYPES);
-        trusted.addAll(resolvedAliases.values());
-        for (String entityType : Objects.requireNonNull(
-                trustedCanonicalTypes,
-                "trustedCanonicalTypes must not be null"
-        )) {
-            trusted.add(requireValidEntityType(entityType));
-        }
-        this.trustedCanonicalTypes = Set.copyOf(trusted);
     }
 
     private static String resolveAlias(String alias, Map<String, String> aliases) {
@@ -98,7 +89,7 @@ public final class EntityTypeRegistry {
     }
 
     /**
-     * Returns a registry that trusts only the library's exact canonical vocabulary.
+     * Returns a registry without aliases.
      *
      * @return the default entity-type registry
      */
@@ -156,31 +147,22 @@ public final class EntityTypeRegistry {
     }
 
     /**
-     * Resolves an analyzer label to a trusted canonical type. Unknown or untrusted
-     * labels resolve to the generic {@code PII} type.
+     * Applies the configured aliases to an entity type. A type without an alias is returned
+     * unchanged.
      *
-     * @param entityType analyzer-provided entity label
-     * @return a trusted canonical entity type
+     * @param entityType entity type reported by an analyzer
+     * @return the entity type that its alias points to, or the same entity type
      */
     public String resolveAnalyzerType(String entityType) {
         String reportedType = requireValidEntityType(entityType);
-        String canonical = this.aliases.getOrDefault(reportedType, reportedType);
-        return this.trustedCanonicalTypes.contains(canonical)
-            ? canonical : PiiEntityTypes.PII;
+        return this.aliases.getOrDefault(reportedType, reportedType);
     }
 
-    String requireTrustedType(String entityType) {
-        String configuredType = requireValidEntityType(entityType);
-        String canonical = this.aliases.getOrDefault(configuredType, configuredType);
-        if (!this.trustedCanonicalTypes.contains(canonical)) {
-            throw new IllegalArgumentException("entity filter contains an untrusted type " + configuredType);
-        }
-        return canonical;
+    boolean isDefaultTypeOrAliasTarget(String entityType) {
+        return DEFAULT_ENTITY_TYPES.contains(entityType) || this.aliases.containsValue(entityType);
     }
 
-    EntityTypeRegistry withAdditionalTrustedTypes(Set<String> types) {
-        Set<String> trusted = new LinkedHashSet<>(this.trustedCanonicalTypes);
-        trusted.addAll(Objects.requireNonNull(types, "types must not be null"));
-        return new EntityTypeRegistry(this.aliases, trusted);
+    static boolean isCountryType(String entityType) {
+        return COUNTRY_ENTITY_TYPES.contains(entityType);
     }
 }

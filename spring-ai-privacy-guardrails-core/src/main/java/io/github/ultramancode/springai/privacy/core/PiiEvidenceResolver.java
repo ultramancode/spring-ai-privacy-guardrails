@@ -3,7 +3,6 @@ package io.github.ultramancode.springai.privacy.core;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -18,27 +17,12 @@ final class PiiEvidenceResolver {
     private static final String SUPPLIED_SPAN_PROVIDER = "EXTERNAL";
 
     private final EntityTypeRegistry entityTypeRegistry;
-    private final Map<String, EntityTypeRegistry> providerEntityTypeRegistries;
-    private final EntityTypeRegistry suppliedSpanEntityTypeRegistry;
     private final PiiResolutionPolicy policy;
 
-    PiiEvidenceResolver(
-            EntityTypeRegistry entityTypeRegistry,
-            Map<String, EntityTypeRegistry> providerEntityTypeRegistries,
-            EntityTypeRegistry suppliedSpanEntityTypeRegistry,
-            PiiResolutionPolicy policy
-    ) {
+    PiiEvidenceResolver(EntityTypeRegistry entityTypeRegistry, PiiResolutionPolicy policy) {
         this.entityTypeRegistry = Objects.requireNonNull(
                 entityTypeRegistry,
                 "entityTypeRegistry must not be null"
-        );
-        this.providerEntityTypeRegistries = Map.copyOf(Objects.requireNonNull(
-                providerEntityTypeRegistries,
-                "providerEntityTypeRegistries must not be null"
-        ));
-        this.suppliedSpanEntityTypeRegistry = Objects.requireNonNull(
-                suppliedSpanEntityTypeRegistry,
-                "suppliedSpanEntityTypeRegistry must not be null"
         );
         this.policy = Objects.requireNonNull(policy, "policy must not be null");
     }
@@ -132,14 +116,8 @@ final class PiiEvidenceResolver {
     }
 
     private PiiEvidence resolveEntityType(PiiEvidence evidence) {
-        EntityTypeRegistry providerRegistry = evidence.provider().equals(SUPPLIED_SPAN_PROVIDER)
-                ? this.suppliedSpanEntityTypeRegistry
-                : this.providerEntityTypeRegistries.get(evidence.provider());
-        if (providerRegistry == null) {
-            throw new IllegalArgumentException("evidence provider has no entity-type registry");
-        }
         return new PiiEvidence(
-                providerRegistry.resolveAnalyzerType(evidence.entityType()),
+                this.entityTypeRegistry.resolveAnalyzerType(evidence.entityType()),
                 evidence.start(),
                 evidence.end(),
                 evidence.provider(),

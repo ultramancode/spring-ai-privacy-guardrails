@@ -8,7 +8,7 @@ description: >-
 [English](../privacy.md) | **한국어**
 
 <!-- i18n-source: docs/privacy.md -->
-<!-- i18n-source-sha256: b25658a00d6ce677c289df983fcb7fae17ad6a89d282d55568bea9e4731b5082 -->
+<!-- i18n-source-sha256: f908f1a520b877eb778e9835aad02e5f1d532e59d33e6a5e4322743ff5eec5df -->
 
 개인정보 보호는 탐지된 개인정보를 요청별 불투명 토큰으로 바꾸어 모델에 전달합니다.
 도구에는 정책이 허용한 원문만 공개하고, 도구 결과도 모델이나 애플리케이션에
@@ -48,7 +48,7 @@ Spring AI 표준 메시지와 `DeepSeekAssistantMessage`를 지원합니다.
 | 속성 | 기본값 | 의미 |
 | --- | --- | --- |
 | `analysis.language` | `en` | 대소문자를 구분하지 않는 ASCII 언어 코드입니다. 소문자 정규형으로 분석기에 전달합니다. |
-| `analysis.included-entity-types` | 비어 있음 | 탐지 허용 목록입니다. 신뢰할 수 있는 유형을 등록하는 설정은 아닙니다. |
+| `analysis.included-entity-types` | 비어 있음 | 탐지 허용 목록입니다. 목록에 있는 엔티티 유형만 보호하며, 비어 있으면 탐지된 모든 유형을 보호합니다. |
 | `analysis.minimum-score` | `0.0` | 탐지 결과를 채택할 최소 신뢰도입니다. 모든 분석기에 적용합니다. |
 | `analysis.excluded-values` | 비어 있음 | 탐지된 글자와 정확히 같으면 탐지 결과에서 뺄 값입니다. |
 | `analysis.mode` | `UNION` | 여러 분석기를 실행하고 결과를 조합하는 방식입니다. [탐지와 해석](#탐지와-해석)을 참고하세요. |
@@ -194,12 +194,9 @@ spring:
 됩니다. 영문자나 숫자가 없거나 변환한 이름이 128자를 넘는 레이블은 `PII`가 됩니다.
 분석기가 `first-name`을 반환하더라도 `entity-aliases`에는 `FIRST_NAME: PERSON`처럼 적으세요.
 
-기본으로 인정하는 정규 엔티티 유형은 `PII`, `PERSON`,
-`ORGANIZATION`, `LOCATION`, `EMAIL_ADDRESS`, `PHONE_NUMBER`, `NATIONAL_ID`,
-`CREDIT_CARD`, `DATE_TIME`, `IP_ADDRESS`, `URL`, `IBAN_CODE`, `CRYPTO`, `NRP`,
-`MEDICAL_LICENSE`입니다. 분석기별 별칭은 자동으로 등록되지 않습니다. 따라서
-Presidio의 `US_SSN`처럼 특정 분석기, 모델, 국가 또는 애플리케이션에 종속된 레이블을
-공통 정책 유형으로 사용하려면 `entity-aliases`를 통해 명시적으로 매핑해야 합니다.
+이렇게 변환한 뒤에는 이름을 그대로 유지합니다. 예를 들어 Presidio가 `US_SSN`으로 보고한
+값은 탐지 결과, 토큰, 정책에서도 `US_SSN`입니다. 여러 이름을 하나의 엔티티 유형으로
+다루려면 `entity-aliases`에 매핑하세요.
 
 ```yaml
 spring:
@@ -211,15 +208,27 @@ spring:
           KR_RRN: NATIONAL_ID
 ```
 
-기본 정규 엔티티 유형 목록에 없는 레이블은 `PII`로 처리됩니다. 탐지 허용 목록에서
-`PII`를 제외했다면 해당 결과도 제거됩니다. 필요하면 허용된 정규 유형으로
-매핑하세요. `PiiAnalyzer.trustedEntityTypes()`를 사용하면 로컬 분석기가 자신의 탐지
-결과에서 신뢰할 엔티티 유형을 선언할 수 있습니다.
+이렇게 설정하면 둘 다 `NATIONAL_ID`가 됩니다. 탐지 허용 목록과 `ToolDisclosurePolicy`에는
+`NATIONAL_ID`를 적으세요.
 
-탐지 허용 목록에 엔티티 유형을 추가해도 해당 유형이 자동으로 신뢰 유형으로
-등록되지는 않습니다. 또한 한 분석기가 선언한 신뢰 유형은 다른 분석기의 엔티티
-레이블에 적용되지 않습니다. 엔티티 별칭 매핑과 명시적으로 등록한 신뢰 정규 유형은
-특정 분석기에 한정되지 않고 모든 분석기 결과에 공통으로 적용됩니다.
+탐지 허용 목록인 `analysis.included-entity-types`는 이름이 정확히 같은지 비교합니다. 목록에
+없는 이름으로 탐지된 값은 보호하지 않습니다. 예를 들어 `[PERSON, PII]`는 `US_SSN`으로
+보고된 값을 보호하지 않습니다. 보호하려면 목록에 `US_SSN`을 추가하세요.
+
+허용 목록에 잘못 적은 이름이 있는지는 애플리케이션을 시작할 때 검사합니다. `PII`, `PERSON`,
+`ORGANIZATION`, `LOCATION`, `EMAIL_ADDRESS`, `PHONE_NUMBER`, `NATIONAL_ID`,
+`CREDIT_CARD`, `DATE_TIME`, `IP_ADDRESS`, `URL`, `IBAN_CODE`, `CRYPTO`, `NRP`,
+`MEDICAL_LICENSE`와 `entity-aliases`에서 매핑한 결과 유형은 항상 허용합니다. 그 밖의 이름을
+검사하는 방식은 분석기에 따라 다릅니다.
+
+- 로컬 규칙, OpenNLP, ONNX 분석기는 자신이 찾을 수 있는 유형을 자동으로 알려 줍니다.
+  예를 들어 ONNX 분석기는 모델의 `config.json`에서 라벨 목록을 읽습니다. 이 분석기들만
+  사용하면서 아무도 찾을 수 없는 이름을 적으면 애플리케이션이 시작되지 않습니다.
+- Presidio는 엔티티 유형을 선언하지 않습니다. Presidio를 사용하면 오류 대신 경고 로그를
+  남기며, `PiiEntityTypes`에 정의된 이름에는 경고하지 않습니다.
+
+사용자 정의 분석기는 `PiiAnalyzer.supportedEntityTypes()`를 재정의해 엔티티 유형을 선언할 수
+있습니다. 재정의하지 않으면 이 검사에서 Presidio와 똑같이 처리합니다.
 
 ### 구조화된 JSON
 

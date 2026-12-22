@@ -77,7 +77,7 @@ public final class OpenNlpPiiAnalyzer implements PiiAnalyzer {
     }
 
     @Override
-    public Set<String> trustedEntityTypes() {
+    public Set<String> supportedEntityTypes() {
         return this.entityModels.stream()
                 .map(OpenNlpEntityModel::entityType)
                 .collect(Collectors.toUnmodifiableSet());

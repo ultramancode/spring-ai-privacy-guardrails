@@ -530,7 +530,7 @@ class PrivacyGuardrailsAutoConfigurationTest {
     }
 
     @Test
-    void customRulesAnalyzerIsTheSingleSourceForItsTrustedEntityTypes() {
+    void customRulesAnalyzerKeepsItsEntityTypeWithoutAnEntityTypeRegistry() {
         PatternDefinition customerIdPattern = PatternDefinition.builder()
             .expression("\\bCUST-\\d{4}\\b")
             .score(0.95)

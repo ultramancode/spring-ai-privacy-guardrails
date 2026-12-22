@@ -6,8 +6,7 @@ import java.util.Objects;
  * Provider-attributed evidence for one detected PII range. Offsets use the
  * source string's UTF-16 indices and the end offset is exclusive.
  *
- * @param entityType exact uppercase entity label. Evidence returned by
- * {@link PrivacyService} contains the resolved canonical type
+ * @param entityType entity type after aliases are applied
  * @param start inclusive source-text offset
  * @param end exclusive source-text offset
  * @param provider canonical analyzer provider ID

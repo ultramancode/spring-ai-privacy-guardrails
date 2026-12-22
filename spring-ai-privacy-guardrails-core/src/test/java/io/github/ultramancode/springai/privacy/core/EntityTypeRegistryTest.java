@@ -2,8 +2,8 @@ package io.github.ultramancode.springai.privacy.core;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.util.Map;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -11,10 +11,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EntityTypeRegistryTest {
 
     @Test
-    void resolveAnalyzerTypeDowngradesUnknownWellFormedLabelsToGenericPii() {
+    void resolveAnalyzerTypeKeepsATypeWithoutAnAlias() {
         EntityTypeRegistry registry = EntityTypeRegistry.defaults();
 
-        assertThat(registry.resolveAnalyzerType("CUSTOM_PERSON_LABEL")).isEqualTo("PII");
+        assertThat(registry.resolveAnalyzerType("CUSTOM_PERSON_LABEL")).isEqualTo("CUSTOM_PERSON_LABEL");
+        assertThat(registry.resolveAnalyzerType("PER")).isEqualTo("PER");
+    }
+
+    @Test
+    void resolveAnalyzerTypeRejectsATypeInAnotherFormat() {
+        EntityTypeRegistry registry = EntityTypeRegistry.defaults();
+
         assertThatThrownBy(() -> registry.resolveAnalyzerType("custom-person-label"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("uppercase ASCII");
@@ -53,23 +60,15 @@ class EntityTypeRegistryTest {
     }
 
     @Test
-    void resolveAnalyzerTypeKeepsDefaultAndLocallyRegisteredCanonicalTypes() {
-        EntityTypeRegistry registry = new EntityTypeRegistry(
-                Map.of(),
-                Set.of("CUSTOMER_ID")
-        );
-
-        assertThat(registry.resolveAnalyzerType("PERSON")).isEqualTo("PERSON");
-        assertThat(registry.resolveAnalyzerType("CUSTOMER_ID")).isEqualTo("CUSTOMER_ID");
-    }
-
-    @Test
-    void defaultsDoNotGuessProviderSpecificAliases() {
+    void everyPiiEntityTypesConstantIsADefaultOrCountryType() throws IllegalAccessException {
         EntityTypeRegistry registry = EntityTypeRegistry.defaults();
 
-        assertThat(registry.resolveAnalyzerType("PER")).isEqualTo("PII");
-        assertThat(registry.resolveAnalyzerType("US_SSN")).isEqualTo("PII");
-        assertThat(registry.resolveAnalyzerType("CREDIT_CARD_NUMBER")).isEqualTo("PII");
+        for (Field field : PiiEntityTypes.class.getFields()) {
+            String entityType = (String) field.get(null);
+            assertThat(registry.isDefaultTypeOrAliasTarget(entityType) || EntityTypeRegistry.isCountryType(entityType))
+                    .as(entityType)
+                    .isTrue();
+        }
     }
 
     @Test
@@ -88,9 +87,6 @@ class EntityTypeRegistryTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("uppercase ASCII");
         assertThatThrownBy(() -> new EntityTypeRegistry(Map.of("PER", "organization")))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("uppercase ASCII");
-        assertThatThrownBy(() -> new EntityTypeRegistry(Map.of(), Set.of("customer-id")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("uppercase ASCII");
         assertThatThrownBy(() -> EntityTypeRegistry.requireValidEntityType("_PERSON"))

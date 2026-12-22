@@ -660,7 +660,7 @@ class PrivacyServiceTest {
     }
 
     @Test
-    void convertsAnalyzerLabelsBeforeApplyingAliasesAndTrustedTypes() {
+    void convertsAnalyzerLabelsBeforeApplyingAliases() {
         PiiAnalyzer analyzer = (text, options, processingLimits) -> List.of(
                 new PiiSpan("person", 0, 5, 0.95),
                 new PiiSpan("customer-id", 6, 10, 0.95),
@@ -675,99 +675,22 @@ class PrivacyServiceTest {
 
         assertThat(service.analyze("Alice C-17 other"))
                 .extracting(ResolvedPiiSpan::entityType)
-                .containsExactly("PERSON", "NATIONAL_ID", "PII");
+                .containsExactly("PERSON", "NATIONAL_ID", "UNKNOWN_LABEL");
     }
 
     @Test
-    void analyzerCapabilityTrustsItsCustomTypeWithoutAcceptingOtherUnknownTypes() {
-        PiiAnalyzer analyzer = new PiiAnalyzer() {
-            @Override
-            public List<PiiSpan> analyze(
-                    String text,
-                    PiiAnalysisOptions options,
-                    PrivacyProcessingLimits limits
-            ) {
-                return List.of(
-                        new PiiSpan("CUSTOMER_ID", 0, 8, 0.95),
-                        new PiiSpan("UNREGISTERED", 9, 15, 0.95)
-                );
-            }
+    void restoresAKeptEntityTypeOnlyWhenThatNameIsAllowed() {
+        PiiAnalyzer analyzer = (text, options, processingLimits) -> List.of(new PiiSpan("US_SSN", 0, 11, 0.95));
+        PrivacyService service = new PrivacyService(List.of(analyzer), PiiAnalysisOptions.defaults());
 
-            @Override
-            public Set<String> trustedEntityTypes() {
-                return Set.of("CUSTOMER_ID");
-            }
-        };
-        PrivacyService service = new PrivacyService(
-                List.of(analyzer),
-                PiiAnalysisOptions.builder().includedEntityTypes(List.of("CUSTOMER_ID")).build()
-        );
+        try (PrivacySession session = service.openSession()) {
+            String token = service.tokenize(session.handle(), "536-90-4399");
 
-        assertThat(service.analyze("CUST-123 secret"))
-                .extracting(ResolvedPiiSpan::entityType)
-                .containsExactly("CUSTOMER_ID");
-    }
-
-    @Test
-    void analyzerCapabilityTrustAppliesOnlyToEvidenceFromThatProvider() {
-        PiiAnalyzer localAnalyzer = new PiiAnalyzer() {
-            @Override
-            public List<PiiSpan> analyze(
-                    String text,
-                    PiiAnalysisOptions options,
-                    PrivacyProcessingLimits limits
-            ) {
-                return List.of(new PiiSpan("EMPLOYEE_ID", 0, text.length(), 0.95));
-            }
-
-            @Override
-            public String providerId() {
-                return "LOCAL";
-            }
-
-            @Override
-            public Set<String> trustedEntityTypes() {
-                return Set.of("EMPLOYEE_ID");
-            }
-        };
-        PiiAnalyzer remoteAnalyzer = new PiiAnalyzer() {
-            @Override
-            public List<PiiSpan> analyze(
-                    String text,
-                    PiiAnalysisOptions options,
-                    PrivacyProcessingLimits limits
-            ) {
-                return List.of(new PiiSpan("EMPLOYEE_ID", 0, text.length(), 0.95));
-            }
-
-            @Override
-            public String providerId() {
-                return "REMOTE";
-            }
-        };
-
-        PrivacyService localOnly = new PrivacyService(
-                List.of(localAnalyzer),
-                PiiAnalysisOptions.defaults()
-        );
-        PrivacyService remoteOnly = new PrivacyService(
-                List.of(remoteAnalyzer),
-                PiiAnalysisOptions.defaults()
-        );
-        PrivacyService combined = new PrivacyService(
-                List.of(localAnalyzer, remoteAnalyzer),
-                PiiAnalysisOptions.defaults()
-        );
-
-        assertThat(localOnly.analyze("EMP-1000"))
-                .extracting(ResolvedPiiSpan::entityType)
-                .containsExactly("EMPLOYEE_ID");
-        assertThat(remoteOnly.analyze("EMP-1000"))
-                .extracting(ResolvedPiiSpan::entityType)
-                .containsExactly("PII");
-        assertThat(combined.analyze("EMP-1000"))
-                .extracting(ResolvedPiiSpan::entityType)
-                .containsExactly("PII");
+            assertThat(token).matches(OpaquePiiTokenFormat.patternForEntityType("US_SSN"));
+            assertThat(service.detokenizeValueTree(session.handle(), token, Set.of("PII"))).isEqualTo(token);
+            assertThat(service.detokenizeValueTree(session.handle(), token, Set.of("US_SSN")))
+                    .isEqualTo("536-90-4399");
+        }
     }
 
     @Test

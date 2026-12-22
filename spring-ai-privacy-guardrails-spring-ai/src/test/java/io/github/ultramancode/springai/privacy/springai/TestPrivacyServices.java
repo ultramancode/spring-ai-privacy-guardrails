@@ -77,7 +77,7 @@ final class TestPrivacyServices {
     static PiiAnalyzer countingSegmentedAnalyzer(
             AtomicInteger singleAnalysisCalls,
             AtomicInteger segmentedAnalysisCalls,
-            Set<String> trustedEntityTypes,
+            Set<String> supportedEntityTypes,
             Function<List<String>, List<List<PiiSpan>>> operation
     ) {
         return new PiiAnalyzer() {
@@ -102,8 +102,8 @@ final class TestPrivacyServices {
             }
 
             @Override
-            public Set<String> trustedEntityTypes() {
-                return trustedEntityTypes;
+            public Set<String> supportedEntityTypes() {
+                return supportedEntityTypes;
             }
         };
     }

@@ -73,9 +73,9 @@ public final class RuleBasedPiiAnalyzer implements PiiAnalyzer {
         return PROVIDER_ID;
     }
 
-    /** Declares the configured rules' entity types as trusted for this analyzer. */
+    /** Returns the entity types that the configured rules declare. */
     @Override
-    public Set<String> trustedEntityTypes() {
+    public Set<String> supportedEntityTypes() {
         return this.entityTypes;
     }
 

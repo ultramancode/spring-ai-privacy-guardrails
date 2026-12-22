@@ -92,7 +92,7 @@ class OnnxPiiAnalyzerTest {
             assertSpan(text, spans.get(0), "NAME", "alice", SyntheticModel.SCORE);
             assertSpan(text, spans.get(1), "EMPLOYEE_ID", "code tail", SyntheticModel.SCORE);
             assertSpan(text, spans.get(2), "CITY", "seoul", SyntheticModel.SCORE);
-            assertThat(analyzer.trustedEntityTypes()).containsExactlyInAnyOrder("NAME", "EMPLOYEE_ID", "CITY");
+            assertThat(analyzer.supportedEntityTypes()).containsExactlyInAnyOrder("NAME", "EMPLOYEE_ID", "CITY");
         }
     }
 
@@ -106,7 +106,7 @@ class OnnxPiiAnalyzerTest {
             assertSpan(text, spans.get(0), "PERSON", "alice", SyntheticModel.SCORE);
             assertSpan(text, spans.get(1), "PERSON", "orphan", SyntheticModel.SCORE);
             assertSpan(text, spans.get(2), "LOCATION", "seoul", SyntheticModel.SCORE);
-            assertThat(analyzer.trustedEntityTypes()).containsExactlyInAnyOrder("PERSON", "LOCATION");
+            assertThat(analyzer.supportedEntityTypes()).containsExactlyInAnyOrder("PERSON", "LOCATION");
         }
     }
 
@@ -116,7 +116,7 @@ class OnnxPiiAnalyzerTest {
                 OnnxPiiAnalyzer koreanAnalyzer = new OnnxPiiAnalyzer(
                         SyntheticModel.config().providerId("onnx-ko").build())) {
             assertThat(analyzer.providerId()).isEqualTo("ONNX");
-            assertThat(analyzer.trustedEntityTypes()).containsExactlyInAnyOrder("PERSON", "LOCATION", "CODE");
+            assertThat(analyzer.supportedEntityTypes()).containsExactlyInAnyOrder("PERSON", "LOCATION", "CODE");
             assertThat(koreanAnalyzer.providerId()).isEqualTo("ONNX-KO");
         }
     }

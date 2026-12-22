@@ -44,7 +44,7 @@ configured under `spring.ai.privacy`.
 | Property | Default | Meaning |
 | --- | --- | --- |
 | `analysis.language` | `en` | Case-insensitive ASCII language code, canonicalized to lowercase before it is passed to analyzers. |
-| `analysis.included-entity-types` | empty | Detection allowlist. This does not register trusted types. |
+| `analysis.included-entity-types` | empty | Detection allowlist. Only the entity types in the list are protected. If the list is empty, every detected type is protected. |
 | `analysis.minimum-score` | `0.0` | Minimum confidence for accepting a detection, applied to all analyzers. |
 | `analysis.excluded-values` | empty | Values removed from detection results when a detection matches them exactly. |
 | `analysis.mode` | `UNION` | How analyzers run and their results are combined. See [Detection and Resolution](#detection-and-resolution). |
@@ -199,13 +199,10 @@ has no English letter or digit, or if the converted name is longer than 128
 characters. Even if an analyzer returns `first-name`, write it in
 `entity-aliases` as `FIRST_NAME: PERSON`.
 
-The canonical entity types recognized by default are `PII`, `PERSON`,
-`ORGANIZATION`, `LOCATION`, `EMAIL_ADDRESS`, `PHONE_NUMBER`, `NATIONAL_ID`,
-`CREDIT_CARD`, `DATE_TIME`, `IP_ADDRESS`, `URL`, `IBAN_CODE`, `CRYPTO`, `NRP`,
-and `MEDICAL_LICENSE`. Analyzer-specific aliases are not registered
-automatically. If a label such as Presidio's `US_SSN` is specific to one
-analyzer, model, country, or application but should participate in a shared
-policy type, map it explicitly through `entity-aliases`.
+After this conversion, the library keeps the name as it is. For example, a value
+that Presidio reports as `US_SSN` stays `US_SSN` in detection results, tokens,
+and policies. To handle several names as one entity type, map them in
+`entity-aliases`.
 
 ```yaml
 spring:
@@ -217,17 +214,30 @@ spring:
           KR_RRN: NATIONAL_ID
 ```
 
-A label that is not in the default canonical entity-type set is treated as
-`PII`. If the detection allowlist excludes `PII`, that result is filtered. Map
-it to an allowed canonical type when needed.
-`PiiAnalyzer.trustedEntityTypes()` lets a local analyzer declare entity types
-that it trusts in its own detection results.
+With this configuration, both become `NATIONAL_ID`. Use `NATIONAL_ID` in the
+detection allowlist and in `ToolDisclosurePolicy`.
 
-Adding an entity type to the detection allowlist does not automatically make it
-trusted. A trusted type declared by one analyzer does not apply to labels
-returned by another analyzer. Entity-alias mappings and explicitly registered
-trusted canonical types apply across analyzer results rather than being limited
-to a single analyzer.
+The detection allowlist `analysis.included-entity-types` matches names exactly,
+and a detection whose name is not in the list is not protected. For example,
+`[PERSON, PII]` does not protect a value reported as `US_SSN`. Add `US_SSN` to
+the list to protect it.
+
+The allowlist is checked for misspelled names at startup. `PII`, `PERSON`,
+`ORGANIZATION`, `LOCATION`, `EMAIL_ADDRESS`, `PHONE_NUMBER`, `NATIONAL_ID`,
+`CREDIT_CARD`, `DATE_TIME`, `IP_ADDRESS`, `URL`, `IBAN_CODE`, `CRYPTO`, `NRP`,
+`MEDICAL_LICENSE`, and the target types in `entity-aliases` are always accepted.
+The check for any other name depends on the analyzers.
+
+- The local rules, OpenNLP, and ONNX analyzers automatically declare the entity
+  types they can report. For example, the ONNX analyzer reads the labels from the
+  model's `config.json`. If only these analyzers are used and none of them can
+  report the name, the application does not start.
+- Presidio does not declare its entity types. When it is used, the library logs a
+  warning instead, unless the name is defined in `PiiEntityTypes`.
+
+A custom analyzer can declare its entity types by overriding
+`PiiAnalyzer.supportedEntityTypes()`. Without it, the analyzer is handled like
+Presidio in this check.
 
 ### Structured JSON
 

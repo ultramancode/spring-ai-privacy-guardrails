@@ -130,8 +130,8 @@ public class PrivacyGuardrailsProperties {
         /** Language code passed to analyzers. */
         private String language = PiiAnalysisOptions.DEFAULT_LANGUAGE;
         /**
-         * Entity types to include in detection. An empty list includes every supported type.
-         * Listing a type does not register it as trusted.
+         * Entity types to protect. A detection of any other type is not protected.
+         * If the list is empty, every detected type is protected.
          */
         private List<String> includedEntityTypes = new ArrayList<>();
         /** Global minimum analyzer confidence score. */

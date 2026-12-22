@@ -98,7 +98,7 @@ class PrivacyServicePropertyTest {
             }
 
             @Override
-            public Set<String> trustedEntityTypes() {
+            public Set<String> supportedEntityTypes() {
                 return Set.of("SYNTHETIC");
             }
         };

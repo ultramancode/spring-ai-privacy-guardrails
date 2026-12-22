@@ -153,10 +153,12 @@ as `PiiSpan` values. The `core` module applies entity aliases, score thresholds,
 the detection allowlist, and overlap-resolution rules before deciding which
 ranges to protect.
 
-Entity labels returned by analyzers are not trusted as-is. Core converts them to
-its entity-type format, validates the reported span ranges, then applies aliases
-and trusted entity types. Labels that are neither built in nor explicitly
-trusted are handled as the generic `PII` entity type.
+Core converts the entity labels returned by analyzers to names that use only
+uppercase letters, digits, and underscores. For example, `first-name` becomes
+`FIRST_NAME`. It then validates the reported span ranges and applies aliases. A
+label without an alias keeps the converted name. The generic `PII` entity type is
+used when a label cannot be converted, or when overlapping detections have a type
+conflict that cannot be resolved.
 
 When an application supplies `PiiSpan` values directly without running an
 analyzer, the same `core` rules for range validation, entity normalization, and

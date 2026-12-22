@@ -114,7 +114,7 @@ public class PrivacyGuardrailsAutoConfiguration {
         List<PiiAnalyzer> configuredAnalyzers = analyzers.orderedStream().toList();
         if (configuredAnalyzers.isEmpty()) {
             throw new IllegalStateException(
-                "No PiiAnalyzer is configured. Enable rules, OpenNLP, Presidio, or provide a custom analyzer"
+                "No PiiAnalyzer is configured. Enable rules, OpenNLP, Presidio, ONNX, or provide a custom analyzer"
             );
         }
         return new PrivacyService(

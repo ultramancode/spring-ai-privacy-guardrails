@@ -23,8 +23,8 @@ Use the same version for all Guardrails modules. This starter includes the priva
 and inspection integrations, but does not include Spring Security, ONNX Runtime,
 Presidio or an inspection backend.
 
-For PII detection with an additional analyzer, add the [Presidio](privacy.md#presidio-analyzer)
-or [OpenNLP](privacy.md#opennlp-analyzer) starter, or the [ONNX](privacy.md#onnx-analyzer) module.
+For PII detection with an additional analyzer, add the [Presidio](privacy.md#presidio-analyzer),
+[OpenNLP](privacy.md#opennlp-analyzer) or [ONNX](privacy.md#onnx-analyzer) starter.
 
 | Selected feature | Required component | Setup |
 | --- | --- | --- |

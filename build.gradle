@@ -112,6 +112,17 @@ privacyBuild {
         module.springIndependentPublication()
     }
 
+    module('spring-ai-privacy-guardrails-onnx-spring-boot-starter') { module ->
+        module.publication(
+                'io.github.ultramancode.springai.privacy.onnx.autoconfigure',
+                'Spring AI Privacy Guardrails ONNX Spring Boot Starter'
+        )
+        module.dependsOnProject(
+                'spring-ai-privacy-guardrails-onnx',
+                'spring-ai-privacy-guardrails-spring-boot-starter'
+        )
+    }
+
     module('spring-ai-privacy-guardrails-spring-ai') { module ->
         module.dependsOnProject 'spring-ai-privacy-guardrails-spring-ai-boundary'
         module.publication(

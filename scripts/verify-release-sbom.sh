@@ -51,6 +51,7 @@ jq -e \
         "spring-ai-privacy-guardrails-inspection-spring-ai",
         "spring-ai-privacy-guardrails-inspection-spring-boot-starter",
         "spring-ai-privacy-guardrails-onnx",
+        "spring-ai-privacy-guardrails-onnx-spring-boot-starter",
         "spring-ai-privacy-guardrails-opennlp",
         "spring-ai-privacy-guardrails-opennlp-spring-boot-starter",
         "spring-ai-privacy-guardrails-presidio",

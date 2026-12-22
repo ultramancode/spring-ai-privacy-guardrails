@@ -1,6 +1,7 @@
 # ONNX analyzer test models
 
 The tests of `spring-ai-privacy-guardrails-onnx` use synthetic models and pinned public models.
+The tests of its Spring Boot starter use the synthetic models.
 
 ## Synthetic models
 

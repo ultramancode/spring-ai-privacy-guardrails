@@ -3,7 +3,7 @@ package io.github.ultramancode.springai.privacy.inspection.core;
 /**
  * Receives the start and end of each inspector execution in {@link InspectionService}.
  * Notifications contain inspector identifiers, outcomes and decisions without inspected text.
- * Runtime exceptions thrown by the listener are logged as warnings and do not change the inspection decision.
+ * Exceptions thrown by the listener are logged as warnings and do not change the inspection decision.
  */
 @FunctionalInterface
 public interface InspectorExecutionListener {

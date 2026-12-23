@@ -54,7 +54,7 @@ final class InspectionEnforcement {
         }
         try {
             inspectionObserver.onInspection(inspectionReport, inspectionExecution);
-        } catch (RuntimeException observerFailure) {
+        } catch (Exception observerFailure) {
             logger.warn("InspectionObserver threw an exception. The inspection decision is not affected.",
                 observerFailure);
         }
@@ -80,7 +80,7 @@ final class InspectionEnforcement {
         InspectionException inspectionFailure = new InspectionException(failureCode, inspectionReport);
         try {
             inspectionObserver.onFailure(inspectionFailure, inspectionExecution);
-        } catch (RuntimeException observerFailure) {
+        } catch (Exception observerFailure) {
             logger.warn("InspectionObserver threw an exception. The inspection decision is not affected.",
                 observerFailure);
         }

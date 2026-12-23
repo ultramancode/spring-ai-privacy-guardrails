@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -35,12 +36,12 @@ class InspectionEnforcementTest {
         InspectionObserver observer = new InspectionObserver() {
             @Override
             public void onInspection(InspectionReport report, InspectionExecution execution) {
-                throw new IllegalStateException("report not recorded");
+                throw sneakyThrow(new IOException("report not recorded"));
             }
 
             @Override
             public void onFailure(InspectionException failure, InspectionExecution execution) {
-                throw new IllegalStateException("failure not recorded");
+                throw sneakyThrow(new IOException("failure not recorded"));
             }
         };
         InspectionEnforcement enforcement = new InspectionEnforcement(InspectionTestSupport.attackBlockingService(),
@@ -56,7 +57,7 @@ class InspectionEnforcementTest {
         }, null, execution)).isInstanceOf(InspectionException.class);
 
         assertThat(output).contains("WARN", "InspectionObserver threw an exception",
-            "IllegalStateException: report not recorded", "IllegalStateException: failure not recorded");
+            "IOException: report not recorded", "IOException: failure not recorded");
     }
 
     @ParameterizedTest
@@ -126,5 +127,11 @@ class InspectionEnforcementTest {
         } finally {
             Thread.interrupted();
         }
+    }
+
+    /** Throws a checked exception without declaring it, as Kotlin code and Lombok's {@code @SneakyThrows} can. */
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> RuntimeException sneakyThrow(Throwable exception) throws T {
+        throw (T) exception;
     }
 }

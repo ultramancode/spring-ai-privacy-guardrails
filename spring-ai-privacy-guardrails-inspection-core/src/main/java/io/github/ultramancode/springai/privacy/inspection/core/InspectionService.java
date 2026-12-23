@@ -232,7 +232,7 @@ public final class InspectionService {
             InspectorExecutionListener executionListener, String inspectorId) {
         try {
             return executionListener.onStart(inspectorId);
-        } catch (RuntimeException listenerFailure) {
+        } catch (Exception listenerFailure) {
             logger.log(System.Logger.Level.WARNING,
                     "InspectorExecutionListener threw an exception. The inspection decision is not affected.",
                     listenerFailure);
@@ -247,7 +247,7 @@ public final class InspectionService {
         }
         try {
             completion.onFinish(outcome, decision);
-        } catch (RuntimeException listenerFailure) {
+        } catch (Exception listenerFailure) {
             logger.log(System.Logger.Level.WARNING,
                     "InspectorExecutionListener threw an exception. The inspection decision is not affected.",
                     listenerFailure);

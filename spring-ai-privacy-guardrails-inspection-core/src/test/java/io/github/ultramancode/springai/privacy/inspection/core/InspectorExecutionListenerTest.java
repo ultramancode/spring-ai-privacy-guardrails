@@ -2,6 +2,7 @@ package io.github.ultramancode.springai.privacy.inspection.core;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -118,10 +119,10 @@ class InspectorExecutionListenerTest {
                 inspector("finish-fails", InspectionResult.completed(Set.of("s1"), List.of()))));
         InspectorExecutionListener failingListener = inspectorId -> {
             if (inspectorId.equals("start-fails")) {
-                throw new IllegalStateException("start");
+                throw sneakyThrow(new IOException("start"));
             }
             return (outcome, decision) -> {
-                throw new IllegalStateException("finish");
+                throw sneakyThrow(new IOException("finish"));
             };
         };
 
@@ -154,5 +155,11 @@ class InspectorExecutionListenerTest {
         }
         assertThat(logs).extracting(LogRecord::getLevel).containsOnly(Level.WARNING);
         assertThat(logs).extracting(log -> log.getThrown().getMessage()).containsExactly("start", "finish");
+    }
+
+    /** Throws a checked exception without declaring it, as Kotlin code and Lombok's {@code @SneakyThrows} can. */
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> RuntimeException sneakyThrow(Throwable exception) throws T {
+        throw (T) exception;
     }
 }
